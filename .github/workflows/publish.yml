@@ -70,4 +70,24 @@ jobs:
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm >= 11.5.1.
       - run: npm install -g npm@latest
-      - run: npm publish --access public
+      # Skip a version that is already on npm, published or still staged
+      # (e.g. published by hand to claim the name), so the rest of the
+      # release still counts. Any other publish error fails the job.
+      - name: Publish unless this version is already on npm
+        shell: bash
+        run: |
+          set -o pipefail
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::notice::$name@$version is already on npm; skipping."
+            exit 0
+          fi
+          if npm publish --access public 2>&1 | tee publish.log; then
+            exit 0
+          fi
+          if grep -Eqi "previously published|cannot publish over|already exists|staged" publish.log; then
+            echo "::notice::$name@$version already exists on npm (published or staged); skipping."
+            exit 0
+          fi
+          exit 1

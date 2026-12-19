@@ -38,7 +38,9 @@ the changelog, run the game's tests.
    `main`, paste the changelog section, **Publish release**.
 3. The `Publish` workflow checks that the tag matches all three versions, runs
    the tests, then publishes to PyPI and npm with trusted publishing (no
-   tokens). The docs site redeploys from `main`.
+   tokens). If that version is already on npm (published or staged, for
+   example by hand), the npm step skips it rather than failing. The docs
+   site redeploys from `main`.
 
 Agent sessions can't create tags or releases, so step 2 is always done by a
 person.

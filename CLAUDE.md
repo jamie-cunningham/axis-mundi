@@ -60,8 +60,10 @@ all of it is data. AI reasons about action *kinds*, never posture text.
   `package.json` versions equal (CI checks).
 - Releases publish to **PyPI and npm** (`axis-mundial` on both) from
   `.github/workflows/publish.yml` when Jamie publishes a GitHub release
-  tagged `vX.Y.Z`. Agent sessions can't create tags or releases: prepare the
-  version bump and changelog in a PR, then ask Jamie to release.
+  tagged `vX.Y.Z`. PyPI goes live at once; npm gets a staged version that
+  Jamie approves with 2FA (`npm stage approve`). Agent sessions can't create
+  tags or releases: prepare the version bump and changelog in a PR, then ask
+  Jamie to release and approve the npm stage.
 - Games pin exact registry versions (`axis-mundial==X.Y.Z`, `"axis-mundial": "X.Y.Z"`).
 
 ## Docs

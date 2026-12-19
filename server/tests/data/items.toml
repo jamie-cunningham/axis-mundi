@@ -1,0 +1,28 @@
+[herb]
+name = "Herb"
+
+[flower]
+name = "Red Flower"
+
+[fang]
+name = "Wolf Fang"
+
+[tusk]
+name = "Boar Tusk"
+
+[coin]
+name = "Coin"
+
+[slag]
+name = "Slag"
+desc = "What is left of a ruined batch."
+
+[potion]
+name = "Healing Potion"
+desc = "Restores 40 HP."
+use = { heal = 40 }
+
+[tonic]
+name = "Tonic"
+desc = "Restores 10 energy."
+use = { energy = 10 }

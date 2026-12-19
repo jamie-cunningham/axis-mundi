@@ -1,0 +1,100 @@
+# Engine test world: a hub, a workshop, a gate and three wild scenes.
+
+[world]
+start = "square"
+
+[death]
+respawn = "square"
+respawn_hp_fraction = 0.3
+
+[zones.square]
+name = "Market Square"
+risk = "safe"
+desc = "A busy square."
+exits = ["workshop", "gate"]
+calm = 1.5   # an unknown key: lands in Zone.extra for the game to use
+
+[zones.workshop]
+name = "Workshop"
+risk = "safe"
+features = ["workbench"]
+desc = "A workbench under a roof."
+exits = ["square"]
+
+[zones.gate]
+name = "Gate"
+risk = "safe"
+desc = "The road leaves town here."
+exits = ["square", "woods"]
+
+[zones.woods]
+name = "Woods"
+risk = "wild"
+band = "Level 1-5"
+desc = "Wolves hunt here."
+exits = ["gate", "glade", "ridge"]
+explore = [
+  { weight = 45, kind = "encounter", enemy = "wolf" },
+  { weight = 30, kind = "gather", item = "herb", qty = [1, 2] },
+  { weight = 25, kind = "nothing", text = "Only wind in the trees." },
+]
+
+[zones.glade]
+name = "Glade"
+risk = "wild"
+desc = "Herbs grow thick."
+exits = ["woods"]
+explore = [
+  { weight = 60, kind = "gather", item = "herb", qty = [1, 2] },
+  { weight = 40, kind = "gather", item = "flower", qty = [1, 1] },
+]
+
+[zones.ridge]
+name = "Ridge"
+risk = "wild"
+desc = "Outlaws and boars."
+exits = ["woods"]
+explore = [
+  { weight = 50, kind = "encounter", enemy = "bandit" },
+  { weight = 50, kind = "encounter", enemy = "boar" },
+]
+
+[enemies.wolf]
+name = "Wolf"
+desc = "Lean and patient. It snaps fast but never feints."
+hp = 40
+energy = 20
+power = 0.9
+beat_seconds = 4.0
+kit = ["strike", "guard", "recover", "claw", "dash_strike"]
+ai = { weights = { dash_strike = 1, strike = 5, guard = 2, recover = 1, claw = 2 }, read = 0.35, bluff = 0.0, commit = [0.2, 0.6], react = [1, 2], pace = 0.55 }
+loot = [
+  { item = "fang", chance = 0.8, qty = [1, 2] },
+]
+
+[enemies.bandit]
+name = "Bandit"
+desc = "A scarred outlaw with a few tricks."
+hp = 70
+energy = 35
+power = 1.15
+beat_seconds = 4.0
+kit = ["strike", "guard", "feint", "recover", "heavy_blow", "leap", "dash_strike", "step_back"]
+ai = { weights = { dash_strike = 1, step_back = 1, strike = 4, guard = 3, feint = 2, recover = 1, heavy_blow = 2, leap = 1 }, read = 0.55, bluff = 0.35, commit = [0.3, 0.9], react = [1, 2], pace = 0.5 }
+loot = [
+  { item = "coin", chance = 1.0, qty = [2, 6] },
+  { item = "flower", chance = 0.3, qty = [1, 1] },
+]
+
+[enemies.boar]
+name = "Boar"
+desc = "Slow, stubborn, and armored. Watch for the charge."
+hp = 95
+energy = 30
+power = 1.3
+beat_seconds = 4.0
+kit = ["strike", "guard", "recover", "charge", "dash_strike"]
+ai = { weights = { dash_strike = 1, strike = 3, guard = 3, recover = 1, charge = 3 }, read = 0.2, bluff = 0.0, commit = [0.3, 0.7], react = [2, 3], pace = 0.4 }
+loot = [
+  { item = "tusk", chance = 0.9, qty = [1, 1] },
+]

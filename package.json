@@ -1,0 +1,48 @@
+{
+	"name": "axis-mundi",
+	"version": "0.1.0",
+	"description": "Client half of axis-mundi: wire protocol types, scene renderer and UI pieces (Svelte 5). The server half is the Python package in server/.",
+	"license": "UNLICENSED",
+	"private": true,
+	"type": "module",
+	"files": [
+		"client/src",
+		"!client/src/**/*.test.ts"
+	],
+	"svelte": "./client/src/index.ts",
+	"exports": {
+		".": {
+			"types": "./client/src/index.ts",
+			"svelte": "./client/src/index.ts",
+			"default": "./client/src/index.ts"
+		},
+		"./protocol": "./client/src/protocol.ts",
+		"./scene": "./client/src/scene.ts",
+		"./feed": "./client/src/feed.ts",
+		"./idle": "./client/src/idle.ts",
+		"./avatar": "./client/src/avatar.ts",
+		"./SceneArt.svelte": {
+			"types": "./client/src/components/SceneArt.svelte",
+			"svelte": "./client/src/components/SceneArt.svelte"
+		},
+		"./Sheet.svelte": {
+			"types": "./client/src/components/Sheet.svelte",
+			"svelte": "./client/src/components/Sheet.svelte"
+		}
+	},
+	"scripts": {
+		"test": "vitest run --root client",
+		"check": "svelte-check --tsconfig ./client/tsconfig.json"
+	},
+	"peerDependencies": {
+		"svelte": "^5.0.0"
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.2"
+	}
+}

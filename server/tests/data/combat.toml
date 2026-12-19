@@ -1,0 +1,187 @@
+# Engine test kit: a genre-neutral copy of a real combat kit.
+
+[combat]
+mode = "gcd"            # default system: "gcd" or "beat"
+start_energy_fraction = 0.6 # fights start with this fraction of max energy
+start_range = "far"     # fights open at this range
+energy_name = "Stamina"
+starting_kit = ["strike", "dash_strike", "heavy_blow", "guard", "leap", "step_back", "feint", "recover", "flee"]
+
+[gcd]
+tick_seconds = 0.5      # server resolution step; presses land on the next tick
+default_recovery = 1.0  # global cooldown when an action doesn't set `recovery`
+buffer_seconds = 1.0    # a press made while recovering waits this long, then drops
+energy_regen = 1.0          # energy per second, always on
+damage_scale = 0.5      # gcd hits land more often than beats, so each hits softer
+
+[auto_fill.beat]
+weights = { strike = 4, guard = 3, recover = 2, heavy_blow = 1, dash_strike = 1 }
+
+[auto_fill.gcd]
+weights = { strike = 4, dash_strike = 2, heavy_blow = 1, guard = 1, recover = 1 }
+
+[beat]
+default_seconds = 4.0   # beat window; encounters may override
+pass_gain = 3        # energy recovered when you don't press anything
+
+[statuses.exposed]
+name = "Exposed"
+desc = "Off balance: takes 50% more damage."
+damage_taken_mult = 1.5
+duration = 1            # beats
+seconds = 2.0           # gcd
+
+[statuses.staggered]
+name = "Staggered"
+desc = "Reeling: can't act, and any cast is broken."
+forced_pass = true
+duration = 1
+seconds = 1.5
+
+# ----- Player kit ------------------------------------------------------------
+
+[actions.strike]
+name = "Strike"
+desc = "A quick blow. Interrupts casts. A parry staggers you."
+kind = "strike"
+category = "offense"
+damage = 8
+interrupts = true
+recovery = 1.0
+posture = "pressing forward"
+
+[actions.dash_strike]
+name = "Dash Strike"
+desc = "Close the distance and hit in one motion. Interrupts casts."
+kind = "strike"
+category = "movement"
+cost = 3
+damage = 6
+interrupts = true
+move = "near"
+reach = ["near", "far"]
+recovery = 1.5
+cooldown = 4.0
+posture = "stepping in"
+
+[actions.heavy_blow]
+name = "Heavy Blow"
+desc = "Wind up, then a heavy blow that reaches far and crushes guards."
+kind = "technique"
+category = "offense"
+cost = 12
+damage = 22
+reach = ["near", "far"]
+cast = 1.5
+recovery = 1.0
+cooldown = 3.0
+windup = 1
+tell = "winds up. A heavy blow is coming!"
+posture = "gathering strength"   # same as Catch Breath on the first beat: a bluff window
+
+[actions.guard]
+name = "Parry"
+desc = "A short parry window. Turns strikes aside and staggers the striker. Crushed by techniques."
+kind = "guard"
+category = "defense"
+cost = 2
+defense = { strike = 0.25, technique = 1.25 }
+on_defend = { strike = "staggered" }
+active = 1.0
+recovery = 0.5
+cooldown = 2.5
+posture = "steadying"
+
+[actions.leap]
+name = "Leap"
+desc = "Jump clear of a technique as it releases. Strikes still catch you."
+kind = "evade"
+category = "movement"
+cost = 4
+defense = { technique = 0.0 }
+airborne = true
+active = 1.0
+recovery = 0.5
+cooldown = 3.0
+posture = "light on their feet"
+
+[actions.step_back]
+name = "Step Back"
+desc = "Spring back out of reach. Strikes miss at range; heavy blows still follow."
+kind = "move"
+category = "movement"
+cost = 2
+move = "far"
+defense = { strike = 0.5 }
+active = 0.5
+recovery = 0.5
+cooldown = 2.0
+posture = "drifting back"
+
+[actions.feint]
+name = "Feint"
+desc = "Fake a Heavy Blow. If they parry or dodge it, they are left Exposed."
+kind = "feint"
+category = "utility"
+cost = 3
+baits = { guard = "exposed", evade = "exposed" }
+disguise = "heavy_blow"
+cast = 1.0
+recovery = 0.5
+cooldown = 3.0
+posture = "pressing forward"
+
+[actions.recover]
+name = "Catch Breath"
+desc = "Recover stamina. Any hit breaks it."
+kind = "recover"
+category = "utility"
+gain = 10
+cast = 1.5
+fragile = true
+recovery = 0.5
+posture = "gathering strength"
+
+[actions.flee]
+name = "Flee"
+desc = "Try to escape. Any hit stops you."
+kind = "recover"
+category = "movement"
+flee_chance = 0.5
+cast = 2.0
+fragile = true
+recovery = 1.0
+posture = "glancing at the treeline"
+
+# ----- Enemy-only techniques -------------------------------------------------
+
+[actions.charge]
+name = "Charge"
+desc = "A long, obvious charge that can't be stopped. Hits like a landslide."
+kind = "technique"
+category = "offense"
+cost = 10
+damage = 30
+reach = ["near", "far"]
+move = "near"
+cast = 2.5
+uninterruptible = true
+recovery = 1.5
+cooldown = 6.0
+windup = 2
+tell = "lowers its tusks and digs in. It is about to charge!"
+posture = "pawing the ground"
+
+[actions.claw]
+name = "Claw"
+desc = "A lunging swipe after a short crouch."
+kind = "technique"
+category = "offense"
+cost = 8
+damage = 16
+cast = 1.0
+recovery = 1.0
+cooldown = 3.0
+windup = 1
+tell = "crouches low, claws flexing."
+posture = "gathering strength"

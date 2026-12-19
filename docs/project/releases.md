@@ -38,7 +38,17 @@ the changelog, run the game's tests.
    `main`, paste the changelog section, **Publish release**.
 3. The `Publish` workflow checks that the tag matches all three versions, runs
    the tests, then publishes to PyPI and npm with trusted publishing (no
-   tokens). The docs site redeploys from `main`.
+   tokens). PyPI goes live at once. npm gets a **staged** version, which
+   waits until it is approved. If that version is already on npm (published
+   or staged, for example by hand), the npm step skips it rather than
+   failing. The docs site redeploys from `main`.
+4. Approve the staged npm version with 2FA: on npmjs.com, or run
+   `npm stage list axis-mundial` then `npm stage approve <id>`. Until then,
+   `npm install axis-mundial@X.Y.Z` does not find it.
 
-Agent sessions can't create tags or releases, so step 2 is always done by a
-person.
+Staged publishing means a compromised workflow can't put a release on npm by
+itself: a person with 2FA has to approve it. The trusted publisher on npmjs.com
+therefore allows `npm stage publish` only, with "npm publish" left unchecked.
+
+Agent sessions can't create tags or releases or approve npm stages, so steps
+2 and 4 are always done by a person.

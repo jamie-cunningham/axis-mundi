@@ -8,7 +8,9 @@
 #   PyPI: project axis-mundial, owner jamie-cunningham, repo axis-mundial,
 #         workflow publish.yml, environment pypi
 #   npm:  package axis-mundial, user jamie-cunningham, repo axis-mundial,
-#         workflow publish.yml, environment npm
+#         workflow publish.yml, environment npm, "npm publish" UNCHECKED
+#         (stage publish only). npm versions are staged: approve each one
+#         with 2FA (npm stage list axis-mundial; npm stage approve <id>).
 name: Publish
 
 on:
@@ -68,6 +70,31 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      # Trusted publishing needs npm >= 11.5.1.
+      # Trusted publishing and `npm stage` need a recent npm.
       - run: npm install -g npm@latest
-      - run: npm publish --access public
+      # Stage, don't publish: the version waits on npm until Jamie approves it
+      # with 2FA (`npm stage approve <id>` or on npmjs.com), so a stolen
+      # workflow can't push a release on its own. The trusted publisher on
+      # npmjs.com allows `npm stage publish` only.
+      # Skip a version that is already on npm, published or still staged
+      # (e.g. published by hand to claim the name), so the rest of the
+      # release still counts. Any other error fails the job.
+      - name: Stage unless this version is already on npm
+        shell: bash
+        run: |
+          set -o pipefail
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::notice::$name@$version is already on npm; skipping."
+            exit 0
+          fi
+          if npm stage publish --access public 2>&1 | tee publish.log; then
+            echo "::notice::Staged $name@$version. Approve it on npmjs.com or with npm stage approve."
+            exit 0
+          fi
+          if grep -Eqi "previously published|cannot publish over|already exists|staged" publish.log; then
+            echo "::notice::$name@$version already exists on npm (published or staged); skipping."
+            exit 0
+          fi
+          exit 1

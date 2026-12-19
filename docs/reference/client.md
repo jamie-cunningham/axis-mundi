@@ -10,21 +10,21 @@ re-exported from the package root (`import { sceneLibrary, SceneArt } from 'axis
 
 ## `axis-mundial/protocol` { #protocol }
 
-Types only. See the [protocol reference](protocol.md) for when each is sent.
+Wire types for protocol version 2. See the [protocol reference](protocol.md)
+for when each is sent. A game's own shapes come from
+[`axis_mundial.typegen`](../concepts/client.md#generated-types).
 
-| Type | Describes |
+| Export | Describes |
 |---|---|
-| `Bag` | `Record<itemId, qty>` |
-| `Zone` | a zone as sent to the client (extend it for your zone extras) |
-| `CoreState` | the engine's state fields (extend it with your `extra_state`) |
-| `CombatMode` | `'gcd' \| 'beat'` |
-| `CombatView`, `FighterView`, `CastView` | the live fight |
-| `CombatEvent` | one Flow event |
-| `BeatResult`, `BeatOutcome` | one Beat resolution |
-| `CombatEnd` | the `combat_end` summary |
-| `Batch`, `CraftMove` | a crafting batch, and `'raise' \| 'hold' \| 'lower'` |
-| `ActionInfo`, `ContentView` | `GET /api/content` |
-| `ChatMessage`, `Presence` | social messages |
+| `PROTOCOL` | `2` |
+| `View<S>` | one viewer's view; `S` maps system names to their view types |
+| `You`, `ResourceView`, `Bag` | the viewer's own entity |
+| `Scene`, `Exit`, `PresentEntity` | the location and who is there |
+| `Affordance` | one thing the viewer can do |
+| `ChatMessage` | chat, whisper, ambient and notice lines |
+| `ContentView<S>`, `Health`, `Registered<S>`, `ActResult<S>` | REST responses |
+| `ClientMessage`, `ServerMessage<S>` | WebSocket messages |
+| `actFor(affordance, id?)` | the `act` message for a button press |
 
 ## `axis-mundial/scene`
 

@@ -1,34 +1,37 @@
-[world]
+[settings.world]
 start = "village"
+containers = ["bag", "haul", "bank"]
 
-[death]
-respawn = "village"
+[settings.explore]
+container = "haul"
+costs = { stamina = 2 }
 
-[zones.village]
-name = "Village Green"
-risk = "safe"
-desc = "A quiet green with a well and a workbench."
-features = ["workbench"]
-training = true          # a game key: reaches your code as zone.extra["training"]
+[locations.village]
+name = "Village"
+desc = "Smoke from chimneys, a training yard behind the inn."
 exits = ["field"]
+tags = { safe = true, training = true }
 
-[zones.field]
-name = "Overgrown Field"
-risk = "wild"
-desc = "Tall grass. Something squeaks."
+[locations.field]
+name = "Field"
+desc = "Tall grass. Something moves in it."
 exits = ["village"]
-explore = [
-  { weight = 50, kind = "encounter", enemy = "rat" },
-  { weight = 40, kind = "gather", item = "herb", qty = [1, 2] },
-  { weight = 10, kind = "nothing", text = "Just grass." },
+tags = { explore = "field" }
+
+[items.bandage]
+name = "Bandage"
+
+[items.herb]
+name = "Herb"
+
+[items.pelt]
+name = "Pelt"
+
+[explore_tables.field]
+entries = [
+  { weight = 2, kind = "gather", item = "herb", qty = [1, 3] },
+  { weight = 1, kind = "event", event = "encounter", data = { enemy = "rat" } },
 ]
 
-[enemies.rat]
-name = "Giant Rat"
-desc = "Bold and bitey."
-hp = 30
-energy = 10
-power = 0.8
-kit = ["jab", "block"]
-ai = { weights = { jab = 4, block = 1 }, read = 0.2, react = [1, 2], pace = 0.5 }
-loot = [{ item = "pelt", chance = 0.8, qty = [1, 1] }]
+[loot_tables.rat]
+drops = [{ item = "pelt", chance = 0.7 }]

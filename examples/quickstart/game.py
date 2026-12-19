@@ -10,81 +10,86 @@ then open http://127.0.0.1:8000/docs to try the API.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
-
-from axis_mundial.app import Deps, create_app
-from axis_mundial.character import Character
-from axis_mundial.content import load_content
-from axis_mundial.game import Game, GameError, Stats
-from axis_mundial.store import Store
+from axis_mundial.app import create_app
+from axis_mundial.context import Context
+from axis_mundial.events import Event
+from axis_mundial.kits.explore import Explore
+from axis_mundial.kits.haul import Haul
+from axis_mundial.kits.loot import Loot, LootKit
+from axis_mundial.schema import Component
+from axis_mundial.store import SqliteStore
+from axis_mundial.system import Requires, ResourceSpec, System, action, on
+from axis_mundial.world import World
 
 DATA = Path(__file__).parent / "data"
 
 
-# 1. Your character: the engine's fields plus your own.
-@dataclass
-class Hero(Character):
+# 1. Your data on a character: a component.
+class Experience(Component):
     level: int = 1
     xp: int = 0
 
 
-# 2. Your rules: a Game subclass. Only stats() is required.
-class Quickstart(Game):
-    character_cls = Hero
+# 2. Your rules: a system.
+class Training(System):
+    components = (Experience,)
+    texts = {"train.level": "You reach level {level}!"}
 
-    def stats(self, p: Hero) -> Stats:
-        """The progression provider: what a character's level means in a fight."""
-        return Stats(
-            hp=50 + 10 * p.level,
-            energy=30 + 2 * p.level,
-            power=1.0 + 0.1 * (p.level - 1),
-            title=f"Level {p.level}",
-        )
+    def _level(self, e) -> int:
+        x = e.get(Experience)
+        return x.level if x else 1
 
-    def new_character(self, name: str) -> Hero:
-        p = super().new_character(name)  # full pools, starting kit, start zone
-        p.inventory = {"bandage": 2}
-        p.note(f"{name} steps into the village.")
-        return p
+    def resources(self):
+        """Your pools. Core clamps them, regenerates them and shows them."""
+        return [
+            ResourceSpec("hp", "Health", lambda e: 50 + 10 * self._level(e)),
+            ResourceSpec("stamina", "Stamina", 30, regen=1 / 60),  # 1 point a minute
+        ]
 
-    def tick(self, p: Hero, now: float) -> None:
-        """Idle catch-up: energy refills at 1 point a minute, online or not."""
-        minutes = max(0.0, (now - p.last_tick) / 60)
-        super().tick(p, now)  # sets last_tick, fills an unset pool
-        p.energy = min(self.stats(p).energy, p.energy + minutes)
+    @on("entity.created")
+    def _welcome(self, ctx: Context, ev: Event):
+        me = ctx.actor
+        return [
+            ctx.attach(me, Experience()),
+            ctx.give(me, "bag", "bandage", 2),
+            ctx.journal(me, "{name} steps into the village.", name=me.name),
+        ]
 
-    def on_death(self, p: Hero, summary: dict) -> None:
-        """Your death rule, on top of the engine's (lose haul, respawn)."""
-        p.xp = 0
-        summary["xp_lost"] = True
+    @action(
+        "train", group="scene", requires=Requires(tags={"training": True}, costs={"stamina": 5})
+    )
+    def train(self, ctx: Context):
+        me, x = ctx.actor, ctx.actor.require(Experience)
+        xp, level = x.xp + 5, x.level
+        out = []
+        if xp >= 10 * level:
+            xp, level = 0, level + 1
+            out.append(ctx.journal(me, "train.level", level=level))
+        return [ctx.modify(me, Experience, xp=xp, level=level), *out]
 
-    def extra_state(self, p: Hero) -> dict:
-        return {"level": p.level, "xp": p.xp, "xp_to_level": 10 * p.level}
+    @on("encounter")  # emitted by the explore kit's tables
+    def _fight(self, ctx: Context, ev: Event):
+        me = ctx.actor
+        if me.resources["hp"] > 20:
+            return [ctx.resource(me, "hp", -20), Loot(me.id, ev.data["enemy"], container="haul")]
+        return [
+            ctx.emit("entity.died"),
+            ctx.move(me, "village"),
+            ctx.resource(me, "hp", set=10),
+            ctx.journal(me, "You fall, and wake in the village."),
+        ]
 
-    # A game-only action, exposed as a route below.
-    def train(self, p: Hero) -> dict:
-        if not self.content.zones[p.location].extra.get("training"):
-            raise GameError("There is nowhere to train here.")
-        p.xp += 5
-        if p.xp >= 10 * p.level:
-            p.xp, p.level = 0, p.level + 1
-            p.note(f"You reach level {p.level}!")
-        self.save(p)
-        return self.state(p)
-
-
-# 3. Your routes, added to the engine's.
-def routes(router: APIRouter, deps: Deps) -> None:
-    @router.post("/api/train")
-    def train(p: Hero = Depends(deps.player), game: Quickstart = Depends(deps.game)):
-        return game.train(p)
-
-
-def make_game() -> Quickstart:
-    return Quickstart(load_content(DATA), Store(os.environ.get("QUICKSTART_DB", "quickstart.db"), Hero))
+    def view(self, ctx: Context):
+        x = ctx.actor.get(Experience) or Experience()
+        return {"level": x.level, "xp": x.xp, "xp_to_level": 10 * x.level}
 
 
-app = create_app(make_game, title="Quickstart", extend=routes)
+# 3. Your world: your systems plus the kits you want.
+def make_world() -> World:
+    store = SqliteStore(os.environ.get("QUICKSTART_DB", "quickstart.db"))
+    return World([Explore(), LootKit(), Haul(), Training()], DATA, store=store)
+
+
+app = create_app(make_world, title="Quickstart")

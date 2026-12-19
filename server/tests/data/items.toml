@@ -1,28 +1,17 @@
-[herb]
+[items.herb]
 name = "Herb"
+desc = "A common healing herb."
 
-[flower]
-name = "Red Flower"
+[items.flower]
+name = "Flower"
 
-[fang]
-name = "Wolf Fang"
+[items.pelt]
+name = "Pelt"
 
-[tusk]
-name = "Boar Tusk"
+[items.fang]
+name = "Fang"
 
-[coin]
-name = "Coin"
-
-[slag]
-name = "Slag"
-desc = "What is left of a ruined batch."
-
-[potion]
-name = "Healing Potion"
-desc = "Restores 40 HP."
-use = { heal = 40 }
-
-[tonic]
-name = "Tonic"
-desc = "Restores 10 energy."
-use = { energy = 10 }
+[items.potion]
+name = "Potion"
+desc = "Restores 20 health."
+tags = { heal = 20 }

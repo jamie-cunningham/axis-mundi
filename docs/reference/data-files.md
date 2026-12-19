@@ -1,155 +1,106 @@
 # Data files
 
-All four files live in one folder passed to `load_content`. Unknown ids
-anywhere are reported at load time. Durations are seconds unless noted.
+A game's data folder holds `.toml` files, with any names and in any
+subfolders. Every top-level table is one of:
 
-## combat.toml
-
-### `[combat]`
-
-| key | default | meaning |
-|---|---|---|
-| `mode` | `"gcd"` | default system: `"gcd"` (Flow) or `"beat"` |
-| `start_energy_fraction` | `0.6` | NPCs start fights with this fraction of their max energy |
-| `start_range` | `"far"` | `"near"` or `"far"` |
-| `energy_name` | `"Energy"` | display name of the combat pool (sent in `/api/content`) |
-| `starting_kit` | `[]` | action ids every new character knows. Old saves gain new entries automatically. |
-
-### `[gcd]` (Flow)
-
-| key | default | meaning |
-|---|---|---|
-| `tick_seconds` | `0.5` | resolution step. Durations round up to whole ticks. |
-| `default_recovery` | `1.0` | global cooldown when an action sets no `recovery` |
-| `buffer_seconds` | `1.0` | how long a press made while busy waits before it drops |
-| `energy_regen` | `1.0` | energy per second, always on during a fight |
-| `damage_scale` | `0.5` | multiplier on every hit (Flow hits land more often than beats) |
-
-### `[beat]`
-
-| key | default | meaning |
-|---|---|---|
-| `default_seconds` | `4.0` | beat window when the enemy sets no `beat_seconds` |
-| `pass_gain` | `3` | energy gained by not pressing |
-
-### `[statuses.<id>]`
-
-| key | default | meaning |
-|---|---|---|
-| `name`, `desc` | | display text |
-| `damage_taken_mult` | `1.0` | incoming damage multiplier while it lasts |
-| `forced_pass` | `false` | can't act, and casts break |
-| `seconds` | `1.5` | Flow duration |
-| `duration` | `1` | Beat duration, in beats |
-
-### `[actions.<id>]`: the technique catalog
-
-| key | default | meaning |
-|---|---|---|
-| `name`, `desc` | | display text |
-| `kind` | `"recover"` | `strike`, `technique`, `guard`, `feint`, `evade`, `move`, `recover` |
-| `category` | `"utility"` | UI grouping: `offense`, `defense`, `movement`, `utility` |
-| `cost` / `gain` | `0` | energy spent on use / gained when it resolves |
-| `damage` | `0` | base damage |
-| `reach` | `["near"]` | ranges it can land at |
-| `move` | none | `"near"` or `"far"`: the range moves when it fires (before hits) |
-| `interrupts` | `false` | its hits cancel the target's cast or channel |
-| `defense` | `{}` | `{ <kind> = multiplier }` on incoming damage while its window is open |
-| `on_defend` | `{}` | `{ <kind> = status }` given to an attacker of that kind you defend against |
-| `baits` | `{}` | `{ <kind> = status }` given to the opponent if they answer with that kind |
-| `airborne` | `false` | in the air while active (for presentation) |
-| `flee_chance` | `0.0` | chance this action ends the fight (players only; NPCs never flee) |
-| `cast` | `0.0` | Flow: cast-bar time before it fires |
-| `recovery` | `[gcd] default_recovery` | Flow: global cooldown after it fires |
-| `cooldown` | `0.0` | Flow: its own cooldown, from use |
-| `active` | `0.0` | Flow: how long a defense or evade window stays open |
-| `uninterruptible` | `false` | Flow: its cast ignores interrupts |
-| `fragile` | `false` | Flow: any damage breaks its cast |
-| `disguise` | `""` | Flow: the action a feint's cast bar shows |
-| `posture` | `""` | Beat: what the opponent sees once you press it |
-| `windup` | `0` | Beat: beats spent channeling before release |
-| `tell` | `""` | honest text shown while it casts or channels |
-
-### `[auto_fill.gcd]`, `[auto_fill.beat]`
-
-AI profiles (same fields as an enemy's `ai`, below) used when a player turns
-on auto-fill. Defaults are a weak, honest player.
-
-## items.toml
-
-```toml
-[potion]
-name = "Healing Potion"
-desc = "Restores 40 HP."
-use = { heal = 40 }       # optional: makes it usable
-```
-
-The engine applies `heal` (hp) and `energy`. Other `use` keys reach your
-`Game.apply_item`.
-
-## world.toml
-
-### `[world]`
-
-| key | default | meaning |
-|---|---|---|
-| `start` | `"start"` | zone new characters begin in |
-| `features` | `[]` | zone features your game uses, besides the crafting station |
-
-### `[death]`
-
-| key | default | meaning |
-|---|---|---|
-| `respawn` | `"start"` | zone you wake in |
-| `respawn_hp_fraction` | `0.3` | hp after respawn, as a fraction of max |
-| `lose_haul` | `true` | carried items are lost on a death |
-
-### `[zones.<id>]`
-
-| key | default | meaning |
-|---|---|---|
-| `name`, `desc` | | display text |
-| `risk` | | `"safe"` (banks haul, no danger) or `"wild"` |
-| `exits` | | zone ids you can travel to |
-| `band` | `""` | display label, e.g. a recommended level range |
-| `features` | `[]` | what the place offers, e.g. the crafting station |
-| `explore` | `[]` | weighted events (below) |
-| *anything else* | | passed through as `Zone.extra` and to the client |
-
-Explore entries: `{ weight, kind = "gather", item, qty = [min, max] }`,
-`{ weight, kind = "encounter", enemy }`, or `{ weight, kind = "nothing", text }`.
-
-### `[enemies.<id>]`
-
-| key | meaning |
+| Table | Meaning |
 |---|---|
-| `name`, `desc` | display text |
-| `hp`, `energy`, `power` | pools and power |
-| `kit` | action ids |
-| `ai` | `weights`, `read`, `react`, `pace`, `bluff`, `commit` (see [Combat](../concepts/combat.md#ai)) |
-| `loot` | `[{ item, chance, qty = [min, max] }]`, rolled into the winner's haul |
-| `beat_seconds` | optional Beat window for this enemy |
+| `[<kind>.<id>]` | A definition of a kind some system declares (`locations`, `items`, `explore_tables`...). |
+| `[settings.<system>]` | One system's settings. |
+| `[text]` | Text templates by key, overriding the defaults. |
 
-## crafting.toml
+Anything else is an error, as is an unknown field, a duplicate id, or a `Ref`
+naming a definition that doesn't exist. See [Content as data](../concepts/content.md).
 
-### `[crafting]`
+## Core
 
-| key | default | meaning |
+### `[settings.world]`
+
+| Field | Default | |
 |---|---|---|
-| `station` | `"workbench"` | the zone feature where crafting works |
-| `station_name` | `"a workbench"` | for messages ("You need a workbench to craft.") |
-| `fail_item` | `""` | what a ruined batch makes ("" = nothing) |
-| `fail_steps` | `3` | turns an unknown mixture burns |
-| `start_heat` | `50` | heat at the start (0..100) |
-| `raise` / `lower` | `14` / `-14` | heat change of each move |
-| `drift` | `[-10, 12]` | random drift range each turn, shown before the move |
+| `start` | required | location where new characters appear |
+| `player_kind` | `"character"` | entity kind of player characters |
+| `containers` | `["bag"]` | containers every player character has |
+| `journal_size` | `30` | journal lines kept per entity |
+| `name_min`, `name_max` | `2`, `20` | character name length |
+| `rate_burst`, `rate_per_second` | `20`, `8.0` | per-player action rate limit |
+| `tick_seconds` | `1.0` | how often the app runs `World.tick` |
+| `chat_history` | `40` | chat lines kept per location |
+| `default_text_action` | `"say"` | what typed text that isn't a command does |
 
-### `[recipes.<id>]`
+### `[settings.social]`
 
-| key | meaning |
+| Field | Default | |
+|---|---|---|
+| `max_length` | `300` | longest chat line kept |
+
+### `[locations.<id>]`
+
+| Field | Default | |
+|---|---|---|
+| `name` | required | display name |
+| `desc` | `""` | description |
+| `exits` | `[]` | location ids you can `go` to |
+| `tags` | `{}` | the game's own properties; core gives them no meaning |
+| `art` | `""` | client art key (default: the id) |
+
+### `[items.<id>]`
+
+| Field | Default | |
+|---|---|---|
+| `name` | required | display name |
+| `desc` | `""` | description |
+| `tags` | `{}` | the game's own properties |
+
+A game may redeclare `items` with a subclass of `ItemDef` to add typed fields.
+
+## Kits
+
+### `[explore_tables.<id>]` (explore)
+
+`entries`: a list of `{weight = 1.0, kind, item?, qty = [1, 1], event?, data = {}, text?}`
+where `kind` is `"gather"` (needs `item`), `"event"` (needs `event`) or `"text"`.
+A location uses a table with the tag `explore = "<id>"`.
+
+### `[settings.explore]`
+
+| Field | Default | |
+|---|---|---|
+| `container` | `"bag"` | where gathered items go |
+| `costs` | `{}` | resource costs per explore |
+| `label` | `"Explore"` | button label |
+
+### `[loot_tables.<id>]` (loot)
+
+`drops`: a list of `{item, chance = 1.0, qty = [1, 1]}`, each rolled independently.
+
+### `[settings.haul]` (haul)
+
+| Field | Default | |
+|---|---|---|
+| `carry` | `"haul"` | container for what you pick up |
+| `bank` | `"bank"` | safe container |
+| `safe_tag` | `"safe"` | entering a location with this tag banks the haul |
+| `lose_on` | `"entity.died"` | event that empties the haul |
+
+## Text keys
+
+| Key | Default |
 |---|---|
-| `ingredients` | `{ item = qty }`, must match exactly |
-| `output` | item id produced |
-| `steps` | turns to tend |
-| `band` | `[low, high]` heat that counts as a good turn |
-| `yield` | items made by number of good turns, `steps + 1` entries |
+| `action.unknown` | You can't do that. |
+| `action.not_here` | You can't {action} here. |
+| `action.cost` | You don't have enough {resource}. |
+| `action.cooldown` | Not yet: {seconds}s. |
+| `action.too_fast` | Slow down. |
+| `action.bad_args` | That doesn't make sense. |
+| `items.not_enough` | You don't have enough {item}. |
+| `name.invalid` | Names are {min}-{max} letters, numbers, spaces, - _ or '. |
+| `name.taken` | That name is taken. |
+| `command.unknown` | Unknown command: {verb}. |
+| `command.no_match` | You can't {verb} {what}. |
+| `go.no_exit` | You can't get there from here. |
+| `chat.empty`, `chat.nobody` | Say what? / No one called {name} is here to hear you. |
+| `social.arrives`, `social.leaves`, `social.fades` | {name} arrives. / leaves. / fades from view. |
+| `explore.found`, `explore.nothing` | You find {qty} {item}. / You find nothing. |
+| `loot.found`, `loot.none` | Loot: {loot}. / No loot. |
+| `haul.banked`, `haul.lost` | You stow your haul: {items}. / Your haul is lost: {items}. |

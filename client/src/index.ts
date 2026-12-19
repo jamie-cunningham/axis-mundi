@@ -1,5 +1,5 @@
 // axis-mundial client. Import from the subpaths for tree-shaking clarity:
-//   axis-mundial/protocol   wire types (CoreState, CombatView, ChatMessage, ...)
+//   axis-mundial/protocol   wire types (View, Affordance, ChatMessage, ...)
 //   axis-mundial/scene      scene data types, sceneLibrary, ridgePath
 //   axis-mundial/feed       floating feed timing (liveLines, opacity)
 //   axis-mundial/idle       IdleWatcher

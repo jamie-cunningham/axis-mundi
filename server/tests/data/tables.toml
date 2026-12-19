@@ -1,0 +1,21 @@
+[explore_tables.woods]
+entries = [
+  { weight = 45, kind = "event", event = "encounter", data = { enemy = "wolf" } },
+  { weight = 30, kind = "gather", item = "herb", qty = [1, 2] },
+  { weight = 25, kind = "text", text = "Only wind in the trees." },
+]
+
+[explore_tables.glade]
+entries = [
+  { weight = 60, kind = "gather", item = "herb", qty = [1, 2] },
+  { weight = 40, kind = "gather", item = "flower", qty = [1, 1] },
+]
+
+[loot_tables.wolf]
+drops = [
+  { item = "pelt", chance = 1.0, qty = [1, 1] },
+  { item = "fang", chance = 0.5, qty = [1, 2] },
+]
+
+[text]
+"explore.found" = "You gather {qty} {item}."

@@ -1,6 +1,6 @@
 {
 	"name": "axis-mundial",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Client half of axis-mundial: wire protocol types, scene renderer and UI pieces (Svelte 5). The server half is the Python package in server/.",
 	"license": "MIT",
 	"repository": {

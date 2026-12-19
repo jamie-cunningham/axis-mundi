@@ -1,70 +1,89 @@
 # Architecture
 
-axis-mundial is two packages released together from one repository:
+## Three tiers
 
-- **Server**: the Python package `axis_mundial` (PyPI: `axis-mundial`). It's
-  authoritative for everything: the client only sends intentions (travel
-  here, press this technique) and draws what the server says.
-- **Client**: the npm package `axis-mundial`, written in TypeScript and Svelte 5.
-  It has wire types and UI building blocks, not a finished client. Every game
-  draws its own.
+What each tier is allowed to know is the whole design.
 
-```mermaid
-flowchart LR
-    subgraph Game["Your game"]
-      G[Game subclass<br/>stats, hooks, routes]
-      D[(data/*.toml)]
-      C[Client UI]
-    end
-    subgraph Engine["axis-mundial"]
-      A[app: FastAPI factory<br/>REST + WebSocket]
-      E[game: Game base<br/>loop, combat, crafting, items]
-      H[hub: chat + presence]
-      K[combat: rules, sessions, AI]
-      S[store: SQLite JSON]
-      L[content: loader + validation]
-    end
-    C -- REST / WS --> A
-    A --> E
-    G -. subclasses .-> E
-    D --> L --> E
-    E --> H
-    E --> K
-    E --> S
-```
+| Tier | Knows | Never knows | Ships as |
+|---|---|---|---|
+| **Core** | Entities, components, resources, locations, containers, definitions, actions, effects, events, time, persistence, transport, the view | Any game rule or number: damage, stats, recipes, death penalties, what "safe" means | `axis_mundial` |
+| **Kits** | One reusable rule system, through the public core API only | Any one game's content or vocabulary | `axis_mundial.kits.*` |
+| **Game** | Its systems, content, vocabulary, art and UI | Engine internals | The game's repository |
 
-## Server layers
-
-| Module | Job | Pure? |
-|---|---|---|
-| `content` | Load and validate TOML into frozen dataclasses | yes |
-| `combat.engine`, `combat.realtime` | Combat rules: one beat, one tick | yes |
-| `crafting` | Crafting minigame rules | yes |
-| `character` | The saved record and item bookkeeping | yes |
-| `combat.session`, `combat.rt_session`, `combat.ai` | Clocks around the rules, and NPC brains | asyncio |
-| `hub` | Who is connected where; chat and presence fan-out | asyncio |
-| `store` | Persistence | I/O |
-| `game` | The loop: validate a request, mutate, save, return state | orchestrates |
-| `app` | HTTP and WebSocket transport | I/O |
-
-The rule modules take no clock and do no I/O, and randomness comes from an
-`rng` you pass in, so tests can drive them exactly. `Game` takes a `clock` and
-an `rng` for the same reason.
-
-## Idle catch-up instead of a world tick
-
-There is no global loop advancing every character. Whenever the engine touches
-a character (a request, a state read, a fight ending), it first calls
-`Game.tick(p, now)`, which credits whatever should have happened since
-`p.last_tick`: regeneration, offline progress. A character who logged off for
-a week catches up in one call. That's what makes idle progression cheap.
+Core never imports a kit, and kits import only public core modules (the test
+suite checks both). A kit that only one game ends up using moves into that
+game.
 
 ## The genre-neutral rule
 
-The engine never names a genre concept. Its combat pool is **energy**, not
-mana or qi. No action, item or zone id appears in engine code: all of it is
-data. NPC AI reasons about action *kinds* (strike, guard, technique...), never
-about flavour text. Anything with genre vocabulary goes in the game, through
-the [extension points](games.md). The engine's
-[CLAUDE.md](https://github.com/jamie-cunningham/axis-mundial/blob/main/CLAUDE.md)
-spells the rule out for agents working on it.
+A feature belongs in **core** if it is machinery with no rule in it (a
+scheduler, a ledger, a container transfer), or if every game in the genre
+needs it in the same shape (moving between locations, room chat). A **rule**
+(how damage works, how a character grows, what happens on death) belongs in a
+game. If two games want the same rule system, it can become a **kit**.
+
+## Layers
+
+```mermaid
+flowchart TB
+  data["Data files (TOML)"] --> content["Content: definitions, settings, texts (validated)"]
+  content --> world
+  subgraph world["World"]
+    pipeline["Action pipeline"] --> effects["Effects"] --> events["Events"] --> handlers["System handlers"]
+    handlers --> effects
+  end
+  systems["Systems: the game's own + kits"] --> world
+  world --> store["Store (SQLite)"]
+  world --> app["App: REST + WebSocket"]
+  app --> client["Client: view, affordances, messages"]
+```
+
+- **Content** (`content.py`): every `.toml` file in the data folder, loaded into
+  the systems' Pydantic models and checked at boot.
+- **World** (`world.py`): owns the entities, locations and the pipeline.
+- **Systems** (`system.py`): the game's rules and the kits, declared with
+  decorators.
+- **Store** (`store.py`): plain records behind an interface; SQLite today.
+- **App** (`app.py`): a few REST routes and one WebSocket; pushes fresh views
+  after every change.
+
+## The action pipeline
+
+Every change to the world, from a button press, a typed command, a scheduled
+job or an NPC, goes through one path:
+
+1. **Authorize**: rate limit; the actor exists.
+2. **Catch up**: resource regen and `@catch_up` handlers for the time since the
+   actor was last brought up to date.
+3. **Check**: `Requires` (location tags, resource costs, items, cooldown), then
+   every `@guard`, then the action's own `@check`s. A refusal carries a
+   player-facing message.
+4. **Started**: the `action.started` event. Its handlers' effects apply first
+   (e.g. "any action ends meditation").
+5. **Resolve**: costs are paid, then the resolver returns effects.
+6. **Apply**: effects apply in order; each may emit events, whose handlers
+   return more effects.
+7. **Persist**: the whole unit of work commits in one store transaction.
+8. **Present**: viewers whose view changed get it pushed.
+
+If anything refuses or an effect fails, nothing changes. The pipeline is
+synchronous (no `await` inside), so actions never interleave.
+
+## Why this shape
+
+- **Server-authoritative.** Clients send intentions; the server decides. That
+  is the baseline against cheating and botting.
+- **Effects, not mutation.** Resolvers are plain functions of the world and the
+  RNG. They are easy to test, and atomicity comes free.
+- **Systems, not a subclass.** A game composes systems instead of overriding a
+  growing list of hooks, and kits are just systems someone else wrote.
+- **Schemas everywhere.** Core can't know what is on an entity, so games
+  declare it as Pydantic models. Core uses them to validate data, check action
+  arguments, migrate saves and generate the client's types.
+- **One version across PyPI and npm.** Server and client share a protocol.
+
+## Scaling boundary
+
+Locations (and, from 0.3.0, instances) own their state and their event
+streams. Nothing reaches across them except through the pipeline, so a busy
+place could later run in its own process without changing games.

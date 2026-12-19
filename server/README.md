@@ -1,8 +1,9 @@
 # axis-mundial (server)
 
 The Python half of [axis-mundial](https://github.com/jamie-cunningham/axis-mundial),
-a genre-neutral engine for scene-based multiplayer RPGs: real-time one-press
-combat, scenes and travel, items, crafting, room chat and presence, on FastAPI.
+the machinery for persistent, scene-based, multiplayer RPGs: entities,
+locations, one action pipeline, events, time, persistence and chat, on FastAPI
+and Pydantic. Games are lists of systems; kits are optional shared ones.
 
 ```sh
 pip install axis-mundial

@@ -1,78 +1,67 @@
 # Content as data
 
-Every tunable number, every name and every id lives in TOML files in your
-game's data folder. Code never mentions a specific action, item or zone. Change
-a file, restart, and the game changes.
-
-## Loading
-
-```python
-from axis_mundial.content import load_content
-content = load_content("data")
-```
-
-[`load_content`][axis_mundial.content.load_content] reads `combat.toml`,
-`items.toml`, `world.toml` and (optionally) `crafting.toml`, builds a frozen
-[`Content`][axis_mundial.content.Content], then validates it. Validation checks
-every cross-reference: enemy kits and loot, zone exits and explore tables,
-recipe ingredients and outputs, statuses used by actions, feint disguises, the
-starting kit, the auto-fill profiles, the start and respawn zones, and zone
-features. All the problems are reported at once:
-
-```text
-ValueError: Bad game data:
-  enemy rat: unknown action 'bite'
-  zone field: unknown exit 'forest'
-```
-
-The field-by-field reference is [Data files](../reference/data-files.md).
-
-## Adding your own data
-
-Subclass `Content` (it's a frozen dataclass), read your own files, and pass
-the extra fields and your checks in:
-
-```python
-from dataclasses import dataclass, field
-from axis_mundial.content import Content, load_content as load_engine, read_toml
-
-@dataclass(frozen=True)
-class MyContent(Content):
-    classes: dict = field(default_factory=dict)
-
-def check(c: MyContent) -> list[str]:
-    return [f"class {k}: no hp" for k, v in c.classes.items() if "hp" not in v]
-
-def load_content(data_dir) -> MyContent:
-    classes = read_toml("classes.toml", data_dir)
-    return load_engine(data_dir, cls=MyContent, extra={"classes": classes},
-                       validators=[check])
-```
-
-Your `Game` then reads `self.content.classes`. xianxia-game does exactly this
-for its realms, pools and meditation tuning.
-
-## Per-zone game keys
-
-Any key in a `[zones.*]` table that the engine doesn't know goes into
-[`Zone.extra`][axis_mundial.content.Zone]:
+All content and tuning live in TOML files in the game's data folder. File
+names and subfolders are up to you: the loader reads every `.toml` file and
+sorts tables by their top-level name.
 
 ```toml
-[zones.hall]
-name = "Meditation Hall"
-meditation = 1.5      # not an engine field
+[settings.world]          # a system's settings
+start = "village"
+
+[locations.village]       # a definition: kind "locations", id "village"
+name = "Village"
+exits = ["field"]
+tags = { safe = true }
+
+[text]                    # overrides for player-facing text
+"explore.found" = "You gather {qty} {item}."
 ```
+
+## Definitions
+
+A system declares the kinds it reads:
 
 ```python
-mult = content.zones["hall"].extra.get("meditation", 1.0)
+class RecipeDef(Definition):
+    makes: Ref("items")
+    needs: dict[str, int]
+    station: str = "workbench"
+
+class Cooking(System):
+    definitions = {"recipes": RecipeDef}
 ```
 
-`extra` keys are also included in the zone the client receives. Validate them
-in your own `validators`.
+Records are Pydantic models with `extra="forbid"`: an unknown field is an
+error. Read them with `ctx.content.get("recipes", id)` or
+`ctx.content.all("recipes")`.
 
-## Zone features
+A kind can be redeclared with a **subclass** to add fields. A game that wants
+weapon stats on items declares `{"items": Weapon}` where `Weapon(ItemDef)`.
+Two unrelated models for one kind are an error.
 
-`features` on a zone lists what the place offers. The engine knows one: the
-crafting station (`[crafting] station`). Declare any others in
-`[world] features` so the validator accepts them, then check for them in your
-own code.
+## References
+
+`Ref("kind")` marks a string field that must name a definition of that kind.
+It works anywhere: plain fields, lists, dict values, nested models, settings.
+References are checked after every file has loaded, so order doesn't matter.
+
+## Settings
+
+`[settings.<system>]` is validated against the system's `settings` model and
+available as `self.config`. A settings table for a system that doesn't exist
+is an error.
+
+## Texts
+
+Every player-facing sentence the engine and kits produce has a key with an
+English default (`"go.no_exit": "You can't get there from here."`). Override
+any of them in `[text]`, and add your own. Wherever a key is accepted, a plain
+sentence works too (`Refuse("Too sleepy.")`). Templates use `{name}` fields.
+
+## Checks
+
+Loading stops with **every** problem listed: unknown tables, unknown or
+missing fields, wrong types, duplicate ids across files, broken references,
+and anything a system's `validate(content)` returns.
+
+See [Data files](../reference/data-files.md) for every core and kit field.

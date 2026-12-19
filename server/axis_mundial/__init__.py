@@ -1,14 +1,24 @@
-"""Genre-neutral engine for scene-based multiplayer RPGs.
+"""axis-mundial: the machinery for persistent, scene-based, multiplayer RPGs.
 
-Public surface (semver applies to these):
-    axis_mundial.content    Content, load_content, Action, Zone, ... data loading
-    axis_mundial.character  Character (subclass it)
-    axis_mundial.game       Game (subclass it), Stats, GameError
-    axis_mundial.store      Store
-    axis_mundial.app        create_app, Deps
-    axis_mundial.hub        Hub (room chat, whispers, presence)
-    axis_mundial.crafting   heat-band crafting minigame
-    axis_mundial.combat     engine (beat), realtime (gcd), sessions, ai
+Core knows the genre's nouns and verbs, never a game's rules. A game is a
+list of systems (its own plus optional kits) handed to `World`.
+
+Public surface (semver applies to these modules):
+    axis_mundial.world      World, UnitOfWork, Result, Commit, PROTOCOL
+    axis_mundial.system     System, action, on, guard, catch_up, every,
+                            Requires, Affordance, ResourceSpec, Refuse, NotHere
+    axis_mundial.schema     Component, Definition, Settings, Ref
+    axis_mundial.entity     Entity, Location
+    axis_mundial.effects    Effect and the built-in effects
+    axis_mundial.events     Event
+    axis_mundial.context    Context
+    axis_mundial.content    Content, load_content
+    axis_mundial.core       LocationDef, ItemDef, WorldSettings, Cooldowns
+    axis_mundial.store      Store, SqliteStore
+    axis_mundial.app        create_app
+    axis_mundial.typegen    generate (and `python -m axis_mundial.typegen`)
+    axis_mundial.testing    FakeClock, make_world, Player
+    axis_mundial.kits.*     explore, loot, haul
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

@@ -6,8 +6,8 @@ import random
 import pytest
 from conftest import C, Hero
 
-from axis_mundi import crafting
-from axis_mundi.game import GameError
+from axis_mundial import crafting
+from axis_mundial.game import GameError
 
 
 def test_register_and_unique_names(game):
@@ -205,7 +205,7 @@ def test_old_saves_load(game):
 def test_http_api_roundtrip(game):
     from fastapi.testclient import TestClient
 
-    from axis_mundi.app import create_app
+    from axis_mundial.app import create_app
 
     client = TestClient(create_app(game=game))
     assert client.get("/api/content").json()["energy_name"] == "Stamina"
@@ -236,7 +236,7 @@ def test_games_extend_the_api(game):
     from fastapi import Depends
     from fastapi.testclient import TestClient
 
-    from axis_mundi.app import create_app
+    from axis_mundial.app import create_app
 
     def extend(router, deps):
         @router.post("/api/level_up")

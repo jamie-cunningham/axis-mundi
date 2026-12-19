@@ -1,28 +1,28 @@
-# axis-mundi
+# axis-mundial
 
 A genre-neutral engine for **scene-based multiplayer RPGs**: illustrated
 portrait scenes instead of a 3D world, a shared map of scene nodes, real-time
 one-press combat, crafting, items, room chat and presence. Games build on a
 published release and add their own progression and rules.
 
-- `server/` — Python 3.12+ package `axis_mundi` (FastAPI + SQLite)
-- `client/` — Svelte 5 package `axis-mundi` (published from the root `package.json`)
+- `server/` — Python 3.12+ package `axis_mundial` (FastAPI + SQLite)
+- `client/` — Svelte 5 package `axis-mundial` (published from the root `package.json`)
 
 Rules for agents and contributors: [CLAUDE.md](CLAUDE.md). History: [CHANGELOG.md](CHANGELOG.md).
 
-**Docs: <https://jamie-cunningham.github.io/axis-mundi/>**: concepts, a
+**Docs: <https://jamie-cunningham.github.io/axis-mundial/>**: concepts, a
 quickstart, and the full API, protocol and data-file reference.
 
 ## Install
 
 ```sh
-pip install axis-mundi        # server (Python 3.12+)
-npm install axis-mundi        # client (Svelte 5)
+pip install axis-mundial        # server (Python 3.12+)
+npm install axis-mundial        # client (Svelte 5)
 ```
 
-Games pin exact versions (`axis-mundi==0.1.0`, `"axis-mundi": "0.1.0"`) and
+Games pin exact versions (`axis-mundial==0.1.0`, `"axis-mundial": "0.1.0"`) and
 upgrade deliberately. Start with the
-[quickstart](https://jamie-cunningham.github.io/axis-mundi/quickstart/), which
+[quickstart](https://jamie-cunningham.github.io/axis-mundial/quickstart/), which
 is also in [`examples/quickstart`](examples/quickstart).
 
 ## Development

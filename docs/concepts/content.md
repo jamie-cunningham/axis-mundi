@@ -7,13 +7,13 @@ a file, restart, and the game changes.
 ## Loading
 
 ```python
-from axis_mundi.content import load_content
+from axis_mundial.content import load_content
 content = load_content("data")
 ```
 
-[`load_content`][axis_mundi.content.load_content] reads `combat.toml`,
+[`load_content`][axis_mundial.content.load_content] reads `combat.toml`,
 `items.toml`, `world.toml` and (optionally) `crafting.toml`, builds a frozen
-[`Content`][axis_mundi.content.Content], then validates it. Validation checks
+[`Content`][axis_mundial.content.Content], then validates it. Validation checks
 every cross-reference: enemy kits and loot, zone exits and explore tables,
 recipe ingredients and outputs, statuses used by actions, feint disguises, the
 starting kit, the auto-fill profiles, the start and respawn zones, and zone
@@ -34,7 +34,7 @@ the extra fields and your checks in:
 
 ```python
 from dataclasses import dataclass, field
-from axis_mundi.content import Content, load_content as load_engine, read_toml
+from axis_mundial.content import Content, load_content as load_engine, read_toml
 
 @dataclass(frozen=True)
 class MyContent(Content):
@@ -55,7 +55,7 @@ for its realms, pools and meditation tuning.
 ## Per-zone game keys
 
 Any key in a `[zones.*]` table that the engine doesn't know goes into
-[`Zone.extra`][axis_mundi.content.Zone]:
+[`Zone.extra`][axis_mundial.content.Zone]:
 
 ```toml
 [zones.hall]

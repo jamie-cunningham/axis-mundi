@@ -107,4 +107,4 @@ result (pools, loot to haul, or death) and sends `combat_end`.
 For simulations and balance tests, drive the pure rules directly:
 `Fight(a, b, content).step()` for Flow, `resolve_beat(a, b, choice_a, choice_b, content, rng)`
 for Beat, or `RtCombatSession.tick()` with two brains. See
-[`axis_mundi.combat`](../reference/python/combat.md).
+[`axis_mundial.combat`](../reference/python/combat.md).

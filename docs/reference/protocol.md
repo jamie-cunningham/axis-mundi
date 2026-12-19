@@ -2,7 +2,7 @@
 
 The server is authoritative: the client sends intentions and renders what
 comes back. TypeScript types for everything here are in
-[`axis-mundi/protocol`](client.md#protocol).
+[`axis-mundial/protocol`](client.md#protocol).
 
 ## Authentication
 

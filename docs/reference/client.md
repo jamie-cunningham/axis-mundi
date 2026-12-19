@@ -1,14 +1,14 @@
 # Client package API
 
 ```sh
-npm install axis-mundi
+npm install axis-mundial
 ```
 
 Peer dependency: `svelte@^5`. The package ships TypeScript and `.svelte`
 source, compiled by your Vite or SvelteKit build. Every module is also
-re-exported from the package root (`import { sceneLibrary, SceneArt } from 'axis-mundi'`).
+re-exported from the package root (`import { sceneLibrary, SceneArt } from 'axis-mundial'`).
 
-## `axis-mundi/protocol` { #protocol }
+## `axis-mundial/protocol` { #protocol }
 
 Types only. See the [protocol reference](protocol.md) for when each is sent.
 
@@ -26,7 +26,7 @@ Types only. See the [protocol reference](protocol.md) for when each is sent.
 | `ActionInfo`, `ContentView` | `GET /api/content` |
 | `ChatMessage`, `Presence` | social messages |
 
-## `axis-mundi/scene`
+## `axis-mundial/scene`
 
 ```ts
 interface SceneDef { sky: string[]; sun?: {x, y, r, color}; ridges: Ridge[];
@@ -39,7 +39,7 @@ function sceneLibrary(data: Record<string, unknown>): { ids(): string[]; get(zon
 function ridgePath(r: Ridge, width = 100): string   // deterministic SVG path
 ```
 
-## `axis-mundi/SceneArt.svelte`
+## `axis-mundial/SceneArt.svelte`
 
 | Prop | Type | |
 |---|---|---|
@@ -50,7 +50,7 @@ function ridgePath(r: Ridge, width = 100): string   // deterministic SVG path
 
 Renders an `<svg viewBox="0 0 60 100">` that fills its container (`slice`).
 
-## `axis-mundi/Sheet.svelte`
+## `axis-mundial/Sheet.svelte`
 
 | Prop | Type | |
 |---|---|---|
@@ -60,7 +60,7 @@ Renders an `<svg viewBox="0 0 60 100">` that fills its container (`slice`).
 
 Positioned absolutely: put it inside your scene container.
 
-## `axis-mundi/feed`
+## `axis-mundial/feed`
 
 ```ts
 interface FeedTiming { showSeconds: number; fadeSeconds: number; maxLines: number }
@@ -70,7 +70,7 @@ function opacity(at: number, now: number, t: FeedTiming): number   // 1, then ea
 
 `at` and `now` are milliseconds.
 
-## `axis-mundi/idle`
+## `axis-mundial/idle`
 
 ```ts
 class IdleWatcher {
@@ -81,7 +81,7 @@ class IdleWatcher {
 }
 ```
 
-## `axis-mundi/avatar`
+## `axis-mundial/avatar`
 
 ```ts
 function hue(name: string): number      // 0..359, stable per name

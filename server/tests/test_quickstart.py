@@ -7,8 +7,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from axis_mundi.app import create_app
-from axis_mundi.store import Store
+from axis_mundial.app import create_app
+from axis_mundial.store import Store
 
 PATH = Path(__file__).parents[2] / "examples" / "quickstart" / "game.py"
 

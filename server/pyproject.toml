@@ -1,5 +1,5 @@
 [project]
-name = "axis-mundi"
+name = "axis-mundial"
 version = "0.1.0"
 description = "Genre-neutral server engine for scene-based multiplayer RPGs"
 readme = "README.md"
@@ -19,10 +19,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://jamie-cunningham.github.io/axis-mundi/"
-Documentation = "https://jamie-cunningham.github.io/axis-mundi/"
-Source = "https://github.com/jamie-cunningham/axis-mundi"
-Issues = "https://github.com/jamie-cunningham/axis-mundi/issues"
+Homepage = "https://jamie-cunningham.github.io/axis-mundial/"
+Documentation = "https://jamie-cunningham.github.io/axis-mundial/"
+Source = "https://github.com/jamie-cunningham/axis-mundial"
+Issues = "https://github.com/jamie-cunningham/axis-mundial/issues"
 
 [dependency-groups]
 dev = [
@@ -41,7 +41,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["axis_mundi"]
+packages = ["axis_mundial"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -1,7 +1,7 @@
 # Games and extension points
 
-A game is a subclass of [`Game`][axis_mundi.game.Game] plus a subclass of
-[`Character`][axis_mundi.character.Character], a data folder, and optionally
+A game is a subclass of [`Game`][axis_mundial.game.Game] plus a subclass of
+[`Character`][axis_mundial.character.Character], a data folder, and optionally
 some routes.
 
 ## The character record
@@ -74,7 +74,7 @@ entirely behind this function.
 Engine methods your routes can call: `state`, `save`, `travel`, `explore`,
 `start_combat`, `use_item`, `craft_start`, `craft_tend`, `chat`, `whisper`,
 `fmt` (a bag as text), and the guards `_not_fighting` and `_in_safe_zone`.
-Raise [`GameError`][axis_mundi.game.GameError] with a player-facing message
+Raise [`GameError`][axis_mundial.game.GameError] with a player-facing message
 to refuse a request: the app turns it into a `400` with `{"detail": message}`.
 
 ## Routes

@@ -1,7 +1,7 @@
-# axis-mundi: rules for agents
+# axis-mundial: rules for agents
 
 This repo is a **genre-neutral engine** for scene-based multiplayer RPGs: a
-Python server package (`server/axis_mundi`) and a Svelte 5 client package
+Python server package (`server/axis_mundial`) and a Svelte 5 client package
 (`client/src`, published from the repo root `package.json`). Games depend on a
 **published release** and add their own rules on top.
 
@@ -52,17 +52,17 @@ all of it is data. AI reasons about action *kinds*, never posture text.
 
 ## Versioning and releases
 
-- Semver on the public surface listed in `server/axis_mundi/__init__.py`
+- Semver on the public surface listed in `server/axis_mundial/__init__.py`
   and `client/src/index.ts`, plus the HTTP/WebSocket protocol and the data
   file formats. While on 0.x, a **minor** bump may break; say so in
   `CHANGELOG.md` with a migration note.
-- Keep `server/pyproject.toml`, `server/axis_mundi/__init__.py` and the root
+- Keep `server/pyproject.toml`, `server/axis_mundial/__init__.py` and the root
   `package.json` versions equal (CI checks).
-- Releases publish to **PyPI and npm** (`axis-mundi` on both) from
+- Releases publish to **PyPI and npm** (`axis-mundial` on both) from
   `.github/workflows/publish.yml` when Jamie publishes a GitHub release
   tagged `vX.Y.Z`. Agent sessions can't create tags or releases: prepare the
   version bump and changelog in a PR, then ask Jamie to release.
-- Games pin exact registry versions (`axis-mundi==X.Y.Z`, `"axis-mundi": "X.Y.Z"`).
+- Games pin exact registry versions (`axis-mundial==X.Y.Z`, `"axis-mundial": "X.Y.Z"`).
 
 ## Docs
 

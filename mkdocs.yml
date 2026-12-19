@@ -1,8 +1,8 @@
-site_name: axis-mundi
+site_name: axis-mundial
 site_description: A genre-neutral engine for scene-based multiplayer RPGs
-site_url: https://jamie-cunningham.github.io/axis-mundi/
-repo_url: https://github.com/jamie-cunningham/axis-mundi
-repo_name: jamie-cunningham/axis-mundi
+site_url: https://jamie-cunningham.github.io/axis-mundial/
+repo_url: https://github.com/jamie-cunningham/axis-mundial
+repo_name: jamie-cunningham/axis-mundial
 edit_uri: edit/main/docs/
 copyright: MIT licensed
 
@@ -84,14 +84,14 @@ nav:
       - HTTP and WebSocket protocol: reference/protocol.md
       - Client package API: reference/client.md
       - Python API:
-          - axis_mundi.game: reference/python/game.md
-          - axis_mundi.character: reference/python/character.md
-          - axis_mundi.content: reference/python/content.md
-          - axis_mundi.app: reference/python/app.md
-          - axis_mundi.store: reference/python/store.md
-          - axis_mundi.hub: reference/python/hub.md
-          - axis_mundi.crafting: reference/python/crafting.md
-          - axis_mundi.combat: reference/python/combat.md
+          - axis_mundial.game: reference/python/game.md
+          - axis_mundial.character: reference/python/character.md
+          - axis_mundial.content: reference/python/content.md
+          - axis_mundial.app: reference/python/app.md
+          - axis_mundial.store: reference/python/store.md
+          - axis_mundial.hub: reference/python/hub.md
+          - axis_mundial.crafting: reference/python/crafting.md
+          - axis_mundial.combat: reference/python/combat.md
   - Project:
       - Versioning and releases: project/releases.md
       - Requesting engine changes: project/requests.md

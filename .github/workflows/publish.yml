@@ -1,13 +1,13 @@
-# Publish axis-mundi to PyPI and npm when a GitHub release is published.
+# Publish axis-mundial to PyPI and npm when a GitHub release is published.
 #
 # Release steps (Jamie): bump the version in server/pyproject.toml,
-# server/axis_mundi/__init__.py and package.json on main, then on GitHub:
+# server/axis_mundial/__init__.py and package.json on main, then on GitHub:
 # Releases -> Draft a new release -> tag vX.Y.Z on main -> Publish.
 #
 # Both registries use trusted publishing (OIDC): no tokens are stored here.
-#   PyPI: project axis-mundi, owner jamie-cunningham, repo axis-mundi,
+#   PyPI: project axis-mundial, owner jamie-cunningham, repo axis-mundial,
 #         workflow publish.yml, environment pypi
-#   npm:  package axis-mundi, user jamie-cunningham, repo axis-mundi,
+#   npm:  package axis-mundial, user jamie-cunningham, repo axis-mundial,
 #         workflow publish.yml, environment npm
 name: Publish
 
@@ -27,7 +27,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME#v}"
           py=$(grep -m1 '^version' server/pyproject.toml | cut -d'"' -f2)
-          init=$(grep -m1 '__version__' server/axis_mundi/__init__.py | cut -d'"' -f2)
+          init=$(grep -m1 '__version__' server/axis_mundial/__init__.py | cut -d'"' -f2)
           js=$(node -p "require('./package.json').version")
           echo "tag=$tag pyproject=$py init=$init package.json=$js"
           test "$tag" = "$py" && test "$tag" = "$init" && test "$tag" = "$js"
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/axis-mundi
+      url: https://pypi.org/p/axis-mundial
     permissions:
       id-token: write
     steps:
@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: npm
-      url: https://www.npmjs.com/package/axis-mundi
+      url: https://www.npmjs.com/package/axis-mundial
     permissions:
       id-token: write
     steps:

@@ -1,4 +1,4 @@
-"""The axis-mundi quickstart: a whole (tiny) game in one file.
+"""The axis-mundial quickstart: a whole (tiny) game in one file.
 
 Run it from the repository's server/ folder:
 
@@ -15,11 +15,11 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 
-from axis_mundi.app import Deps, create_app
-from axis_mundi.character import Character
-from axis_mundi.content import load_content
-from axis_mundi.game import Game, GameError, Stats
-from axis_mundi.store import Store
+from axis_mundial.app import Deps, create_app
+from axis_mundial.character import Character
+from axis_mundial.content import load_content
+from axis_mundial.game import Game, GameError, Stats
+from axis_mundial.store import Store
 
 DATA = Path(__file__).parent / "data"
 

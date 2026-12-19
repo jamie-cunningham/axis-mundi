@@ -15,7 +15,7 @@ world chat.
 - **System lines**: `game.hub.say(zone, "Heaven and Earth", text, system=True)`
   for announcements to a scene.
 
-The [`Hub`][axis_mundi.hub.Hub] learns where players are from
+The [`Hub`][axis_mundial.hub.Hub] learns where players are from
 `Game.presence` and notices moves on its own (`refresh()`, which the app calls
 after actions), so game rules never have to tell it. Combat events go only to
 the fighter's own connections.

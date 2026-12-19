@@ -32,7 +32,7 @@ jobs:
       - name: Versions agree (and match the tag on a release)
         run: |
           py=$(grep -m1 '^version' server/pyproject.toml | cut -d'"' -f2)
-          init=$(grep -m1 '__version__' server/axis_mundi/__init__.py | cut -d'"' -f2)
+          init=$(grep -m1 '__version__' server/axis_mundial/__init__.py | cut -d'"' -f2)
           js=$(node -p "require('./package.json').version")
           echo "pyproject=$py init=$init package.json=$js"
           test "$py" = "$init" && test "$py" = "$js"

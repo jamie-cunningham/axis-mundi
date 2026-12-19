@@ -1,11 +1,11 @@
 # Architecture
 
-axis-mundi is two packages released together from one repository:
+axis-mundial is two packages released together from one repository:
 
-- **Server**: the Python package `axis_mundi` (PyPI: `axis-mundi`). It's
+- **Server**: the Python package `axis_mundial` (PyPI: `axis-mundial`). It's
   authoritative for everything: the client only sends intentions (travel
   here, press this technique) and draws what the server says.
-- **Client**: the npm package `axis-mundi`, written in TypeScript and Svelte 5.
+- **Client**: the npm package `axis-mundial`, written in TypeScript and Svelte 5.
   It has wire types and UI building blocks, not a finished client. Every game
   draws its own.
 
@@ -16,7 +16,7 @@ flowchart LR
       D[(data/*.toml)]
       C[Client UI]
     end
-    subgraph Engine["axis-mundi"]
+    subgraph Engine["axis-mundial"]
       A[app: FastAPI factory<br/>REST + WebSocket]
       E[game: Game base<br/>loop, combat, crafting, items]
       H[hub: chat + presence]
@@ -66,5 +66,5 @@ mana or qi. No action, item or zone id appears in engine code: all of it is
 data. NPC AI reasons about action *kinds* (strike, guard, technique...), never
 about flavour text. Anything with genre vocabulary goes in the game, through
 the [extension points](games.md). The engine's
-[CLAUDE.md](https://github.com/jamie-cunningham/axis-mundi/blob/main/CLAUDE.md)
+[CLAUDE.md](https://github.com/jamie-cunningham/axis-mundial/blob/main/CLAUDE.md)
 spells the rule out for agents working on it.

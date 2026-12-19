@@ -1,8 +1,8 @@
-# axis-mundi
+# axis-mundial
 
 **A genre-neutral engine for scene-based multiplayer RPGs.**
 
-axis-mundi runs games that look like an illustrated graphical MUD: the world
+axis-mundial runs games that look like an illustrated graphical MUD: the world
 is a map of hand-drawn portrait *scenes* rather than a 3D space, players move
 between them, explore, fight in real time with one-press techniques, craft,
 trade items and talk to whoever is standing in the same scene. Progress keeps
@@ -22,7 +22,7 @@ progression, rules and art on top through a handful of extension points.
 
 ## What is in the box
 
-| Server (`pip install axis-mundi`) | Client (`npm install axis-mundi`) |
+| Server (`pip install axis-mundial`) | Client (`npm install axis-mundial`) |
 |---|---|
 | Real-time combat: Flow (tick-queued global cooldown) and Beat modes, statuses, ranges, NPC AI, auto-fill | Wire protocol types for every message |
 | Scenes, travel, exploring, encounters, loot, haul banking, death and respawn | Scene library and the `<SceneArt>` portrait renderer |

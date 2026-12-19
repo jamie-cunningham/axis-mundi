@@ -3,7 +3,7 @@ exercised through the real WebSocket endpoint."""
 
 from fastapi.testclient import TestClient
 
-from axis_mundi.app import create_app
+from axis_mundial.app import create_app
 
 
 def recv(ws, pred, limit=30):

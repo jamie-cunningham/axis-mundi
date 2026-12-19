@@ -5,11 +5,11 @@ import random
 import pytest
 from conftest import DATA
 
-from axis_mundi.combat import ai
-from axis_mundi.combat.engine import Arena
-from axis_mundi.combat.realtime import Fight, RtFighter
-from axis_mundi.combat.rt_session import RtCombatSession
-from axis_mundi.content import load_content
+from axis_mundial.combat import ai
+from axis_mundial.combat.engine import Arena
+from axis_mundial.combat.realtime import Fight, RtFighter
+from axis_mundial.combat.rt_session import RtCombatSession
+from axis_mundial.content import load_content
 
 C = load_content(DATA)
 T = C.gcd.ticks

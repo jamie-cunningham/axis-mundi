@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from axis_mundi.character import Character
-from axis_mundi.content import load_content
-from axis_mundi.game import Game, Stats
-from axis_mundi.store import Store
+from axis_mundial.character import Character
+from axis_mundial.content import load_content
+from axis_mundial.game import Game, Stats
+from axis_mundial.store import Store
 
 DATA = Path(__file__).parent / "data"
 C = load_content(DATA)

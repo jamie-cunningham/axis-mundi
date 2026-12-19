@@ -3,7 +3,7 @@
 This page builds a complete, if tiny, game: a village with a training yard, a
 field full of giant rats, levels and XP, bandages, and a salve you craft at a
 workbench. It's one Python file and four TOML files. The full source is in
-[`examples/quickstart/`](https://github.com/jamie-cunningham/axis-mundi/tree/main/examples/quickstart),
+[`examples/quickstart/`](https://github.com/jamie-cunningham/axis-mundial/tree/main/examples/quickstart),
 and the engine's test suite plays it on every change, so it stays working.
 
 ## 1. Install
@@ -11,10 +11,10 @@ and the engine's test suite plays it on every change, so it stays working.
 ```sh
 mkdir mygame && cd mygame
 uv init --package --name mygame   # or a plain virtualenv
-uv add axis-mundi
+uv add axis-mundial
 ```
 
-axis-mundi needs Python 3.12 or newer. It brings FastAPI and Uvicorn with it.
+axis-mundial needs Python 3.12 or newer. It brings FastAPI and Uvicorn with it.
 
 ## 2. Describe the world in data
 

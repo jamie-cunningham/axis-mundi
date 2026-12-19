@@ -3,7 +3,7 @@
 This repo is a **genre-neutral engine** for scene-based multiplayer RPGs: a
 Python server package (`server/axis_mundi`) and a Svelte 5 client package
 (`client/src`, published from the repo root `package.json`). Games depend on a
-**tagged release** and add their own rules on top.
+**release commit** and add their own rules on top.
 
 ## Ownership
 
@@ -11,7 +11,8 @@ Python server package (`server/axis_mundi`) and a Svelte 5 client package
   changes this repo. Every other project reads it and never pushes here.
 - Other projects ask for changes by **opening a GitHub issue** on this repo:
   what they need, why, and the smallest API that would do. The owner project
-  builds it, releases a new tag, and replies on the issue with the version.
+  builds it, releases a new version, and replies on the issue with the
+  version and its commit sha.
 - Never edit an installed copy of the engine inside a game repo.
 
 ## What belongs here
@@ -57,7 +58,11 @@ all of it is data. AI reasons about action *kinds*, never posture text.
   file formats. While on 0.x, a **minor** bump may break; say so in
   `CHANGELOG.md` with a migration note.
 - Keep `server/pyproject.toml`, `server/axis_mundi/__init__.py` and the root
-  `package.json` versions equal. Tag releases `vX.Y.Z` on `main`.
+  `package.json` versions equal.
+- A release is a version-bump commit on `main`. Games pin that commit's sha
+  (uv `rev = "<sha>"  # vX.Y.Z`, npm `github:jamie-cunningham/axis-mundi#<sha>`).
+  Agent sessions can't push tags, so Jamie adds the `vX.Y.Z` tag on GitHub
+  afterwards; it is a label for people, the sha is the pin.
 
 ## Working here
 

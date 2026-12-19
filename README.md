@@ -17,12 +17,12 @@ Rules for agents and contributors: [CLAUDE.md](CLAUDE.md). History: [CHANGELOG.m
 dependencies = ["axis-mundi"]
 
 [tool.uv.sources]
-axis-mundi = { git = "https://github.com/jamie-cunningham/axis-mundi", tag = "v0.1.0", subdirectory = "server" }
+axis-mundi = { git = "https://github.com/jamie-cunningham/axis-mundi", rev = "5ca60d3f44f9ee926f5ba8de18cc5706259925b9", subdirectory = "server" }  # v0.1.0
 ```
 
 ```jsonc
 // client/package.json
-"dependencies": { "axis-mundi": "git+https://github.com/jamie-cunningham/axis-mundi.git#v0.1.0" }
+"dependencies": { "axis-mundi": "github:jamie-cunningham/axis-mundi#5ca60d3f44f9ee926f5ba8de18cc5706259925b9" }
 ```
 
 ### Server: the smallest game

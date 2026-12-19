@@ -11,9 +11,9 @@ Static /          the built client, if `static_dir` exists (SPA fallback 200.htm
 A game adds its own routes with `extend(router, deps)`:
 
     def extend(router: APIRouter, deps: Deps) -> None:
-        @router.post("/api/meditate")
-        def meditate(body: Toggle, p=Depends(deps.player), game=Depends(deps.game)):
-            return game.meditate(p, body.on)
+        @router.post("/api/train")
+        def train(p=Depends(deps.player), game=Depends(deps.game)):
+            return game.train(p)
 """
 
 from __future__ import annotations

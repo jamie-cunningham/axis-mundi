@@ -12,6 +12,9 @@ First release, extracted from xianxia-game.
 - Client (`axis-mundi` npm package): wire protocol types, `sceneLibrary` and
   `ridgePath`, `<SceneArt>` (game supplies props via a snippet), `<Sheet>`,
   feed timing, `IdleWatcher`, avatar helpers.
+- Packaging: MIT licensed; published to PyPI and npm as `axis-mundi` from
+  GitHub releases (trusted publishing). Docs site with concepts, quickstart
+  (`examples/quickstart`, played by the tests) and API reference.
 - Naming: the combat pool is `energy` (`cost`, `gain`, `energy_regen`,
   `start_energy_fraction`, `pass_gain`); crafting moves are
   `raise` / `hold` / `lower`.

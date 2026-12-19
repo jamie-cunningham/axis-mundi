@@ -1,0 +1,73 @@
+# Publish axis-mundi to PyPI and npm when a GitHub release is published.
+#
+# Release steps (Jamie): bump the version in server/pyproject.toml,
+# server/axis_mundi/__init__.py and package.json on main, then on GitHub:
+# Releases -> Draft a new release -> tag vX.Y.Z on main -> Publish.
+#
+# Both registries use trusted publishing (OIDC): no tokens are stored here.
+#   PyPI: project axis-mundi, owner jamie-cunningham, repo axis-mundi,
+#         workflow publish.yml, environment pypi
+#   npm:  package axis-mundi, user jamie-cunningham, repo axis-mundi,
+#         workflow publish.yml, environment npm
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches every version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          py=$(grep -m1 '^version' server/pyproject.toml | cut -d'"' -f2)
+          init=$(grep -m1 '__version__' server/axis_mundi/__init__.py | cut -d'"' -f2)
+          js=$(node -p "require('./package.json').version")
+          echo "tag=$tag pyproject=$py init=$init package.json=$js"
+          test "$tag" = "$py" && test "$tag" = "$init" && test "$tag" = "$js"
+      - uses: astral-sh/setup-uv@v6
+      - run: cd server && uv run pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm test && npm run check
+
+  pypi:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/axis-mundi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: cd server && uv build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: server/dist/
+
+  npm:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/axis-mundi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm >= 11.5.1.
+      - run: npm install -g npm@latest
+      - run: npm publish --access public

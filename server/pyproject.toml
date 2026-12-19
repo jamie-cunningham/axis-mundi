@@ -2,11 +2,27 @@
 name = "axis-mundi"
 version = "0.1.0"
 description = "Genre-neutral server engine for scene-based multiplayer RPGs"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
+keywords = ["game-engine", "rpg", "multiplayer", "fastapi", "mud"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment :: Role-Playing",
+]
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
 ]
+
+[project.urls]
+Homepage = "https://jamie-cunningham.github.io/axis-mundi/"
+Documentation = "https://jamie-cunningham.github.io/axis-mundi/"
+Source = "https://github.com/jamie-cunningham/axis-mundi"
+Issues = "https://github.com/jamie-cunningham/axis-mundi/issues"
 
 [dependency-groups]
 dev = [
@@ -14,6 +30,10 @@ dev = [
     "pytest-asyncio>=0.24",
     "httpx>=0.27",
     "ruff>=0.6",
+]
+docs = [
+    "mkdocs-material>=9.5",
+    "mkdocstrings[python]>=0.26",
 ]
 
 [build-system]

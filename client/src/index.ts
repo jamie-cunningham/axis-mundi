@@ -1,10 +1,10 @@
-// axis-mundi client. Import from the subpaths for tree-shaking clarity:
-//   axis-mundi/protocol   wire types (CoreState, CombatView, ChatMessage, ...)
-//   axis-mundi/scene      scene data types, sceneLibrary, ridgePath
-//   axis-mundi/feed       floating feed timing (liveLines, opacity)
-//   axis-mundi/idle       IdleWatcher
-//   axis-mundi/avatar     placeholder portrait helpers
-//   axis-mundi/SceneArt.svelte, axis-mundi/Sheet.svelte
+// axis-mundial client. Import from the subpaths for tree-shaking clarity:
+//   axis-mundial/protocol   wire types (CoreState, CombatView, ChatMessage, ...)
+//   axis-mundial/scene      scene data types, sceneLibrary, ridgePath
+//   axis-mundial/feed       floating feed timing (liveLines, opacity)
+//   axis-mundial/idle       IdleWatcher
+//   axis-mundial/avatar     placeholder portrait helpers
+//   axis-mundial/SceneArt.svelte, axis-mundial/Sheet.svelte
 export * from './protocol.ts';
 export * from './scene.ts';
 export * from './feed.ts';

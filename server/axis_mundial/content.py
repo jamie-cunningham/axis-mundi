@@ -165,7 +165,7 @@ class Enemy:
 @dataclass(frozen=True)
 class Zone:
     """A scene node. Unknown keys from world.toml land in `extra`, so a game can
-    give zones its own properties (e.g. a meditation multiplier) without the
+    give zones its own properties (e.g. a rest bonus) without the
     engine knowing about them."""
 
     id: str
@@ -192,6 +192,12 @@ class DeathRules:
 
 @dataclass(frozen=True)
 class Content:
+    """Everything the engine read from a game's data folder, validated.
+
+    Frozen: build a new one (or restart) to change data. Games subclass it to
+    add their own fields; see `load_content`.
+    """
+
     combat: CombatRules
     beat: BeatRules
     gcd: GcdRules
@@ -216,6 +222,8 @@ Validator = Callable[[Content], Iterable[str]]
 
 
 def read_toml(name: str, data_dir: Path, default: dict | None = None) -> dict:
+    """Read one TOML file from `data_dir`; return `default` if it is missing
+    (when a default is given)."""
     path = Path(data_dir) / name
     if default is not None and not path.exists():
         return default
@@ -239,6 +247,19 @@ def load_content(
     extra: dict | None = None,
     validators: Iterable[Validator] = (),
 ) -> Content:
+    """Load and validate a game's data folder.
+
+    Args:
+        data_dir: folder holding combat.toml, items.toml, world.toml and
+            (optionally) crafting.toml.
+        cls: a `Content` subclass to build, for games with extra data.
+        extra: values for `cls`'s extra fields.
+        validators: functions taking the built content and returning a list of
+            problems (strings), run after the engine's own checks.
+
+    Raises:
+        ValueError: listing every problem found (unknown ids, bad values).
+    """
     data_dir = Path(data_dir)
     combat = read_toml("combat.toml", data_dir)
     items = read_toml("items.toml", data_dir)

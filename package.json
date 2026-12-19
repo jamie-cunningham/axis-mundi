@@ -1,9 +1,23 @@
 {
-	"name": "axis-mundi",
+	"name": "axis-mundial",
 	"version": "0.1.0",
-	"description": "Client half of axis-mundi: wire protocol types, scene renderer and UI pieces (Svelte 5). The server half is the Python package in server/.",
-	"license": "UNLICENSED",
-	"private": true,
+	"description": "Client half of axis-mundial: wire protocol types, scene renderer and UI pieces (Svelte 5). The server half is the Python package in server/.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/jamie-cunningham/axis-mundial.git"
+	},
+	"homepage": "https://jamie-cunningham.github.io/axis-mundial/",
+	"bugs": {
+		"url": "https://github.com/jamie-cunningham/axis-mundial/issues"
+	},
+	"keywords": [
+		"game-engine",
+		"rpg",
+		"multiplayer",
+		"svelte",
+		"mud"
+	],
 	"type": "module",
 	"files": [
 		"client/src",

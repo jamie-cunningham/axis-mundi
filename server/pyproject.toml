@@ -1,12 +1,28 @@
 [project]
-name = "axis-mundi"
+name = "axis-mundial"
 version = "0.1.0"
 description = "Genre-neutral server engine for scene-based multiplayer RPGs"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
+keywords = ["game-engine", "rpg", "multiplayer", "fastapi", "mud"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment :: Role-Playing",
+]
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
 ]
+
+[project.urls]
+Homepage = "https://jamie-cunningham.github.io/axis-mundial/"
+Documentation = "https://jamie-cunningham.github.io/axis-mundial/"
+Source = "https://github.com/jamie-cunningham/axis-mundial"
+Issues = "https://github.com/jamie-cunningham/axis-mundial/issues"
 
 [dependency-groups]
 dev = [
@@ -15,13 +31,17 @@ dev = [
     "httpx>=0.27",
     "ruff>=0.6",
 ]
+docs = [
+    "mkdocs-material>=9.5",
+    "mkdocstrings[python]>=0.26",
+]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["axis_mundi"]
+packages = ["axis_mundial"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

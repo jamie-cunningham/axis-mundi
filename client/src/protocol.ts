@@ -1,7 +1,7 @@
 // The engine's wire protocol: what the server sends and accepts.
 //
 // A game extends these with its own fields (e.g. `interface MyState extends
-// CoreState { ... }`). Keep in step with axis_mundi (server) in this repo.
+// CoreState { ... }`). Keep in step with axis_mundial (server) in this repo.
 
 export type Bag = Record<string, number>;
 

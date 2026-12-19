@@ -11,8 +11,8 @@ whispers, presence). A game subclasses it and fills in the extension points:
                         (max hp, max energy, power, title) for a character.
     new_character(name) starting inventory, journal line, etc.
     tick(p, now)        idle catch-up (pool regen, offline progress...)
-    on_active(p)        active play began (e.g. stop meditating)
-    on_death(p, s)      extra death rules (e.g. progress regression)
+    on_active(p)        active play began (e.g. end an idle activity)
+    on_death(p, s)      extra death rules (e.g. an XP penalty)
     on_offline(p)       the last connection closed; return True if state changed
     extra_state(p)      game fields merged into `state()`
     extra_presence(p)   game fields merged into presence entries
@@ -43,7 +43,8 @@ from .store import Store
 
 
 class GameError(Exception):
-    pass
+    """A refused request. The message is shown to the player; the app answers
+    it with HTTP 400 `{"detail": message}`."""
 
 
 @dataclass(frozen=True)

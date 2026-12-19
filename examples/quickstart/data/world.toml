@@ -1,0 +1,34 @@
+[world]
+start = "village"
+
+[death]
+respawn = "village"
+
+[zones.village]
+name = "Village Green"
+risk = "safe"
+desc = "A quiet green with a well and a workbench."
+features = ["workbench"]
+training = true          # a game key: reaches your code as zone.extra["training"]
+exits = ["field"]
+
+[zones.field]
+name = "Overgrown Field"
+risk = "wild"
+desc = "Tall grass. Something squeaks."
+exits = ["village"]
+explore = [
+  { weight = 50, kind = "encounter", enemy = "rat" },
+  { weight = 40, kind = "gather", item = "herb", qty = [1, 2] },
+  { weight = 10, kind = "nothing", text = "Just grass." },
+]
+
+[enemies.rat]
+name = "Giant Rat"
+desc = "Bold and bitey."
+hp = 30
+energy = 10
+power = 0.8
+kit = ["jab", "block"]
+ai = { weights = { jab = 4, block = 1 }, read = 0.2, react = [1, 2], pace = 0.5 }
+loot = [{ item = "pelt", chance = 0.8, qty = [1, 1] }]

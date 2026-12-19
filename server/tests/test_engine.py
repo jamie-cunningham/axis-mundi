@@ -5,7 +5,7 @@ import random
 import pytest
 from conftest import DATA
 
-from axis_mundi.combat.engine import (
+from axis_mundial.combat.engine import (
     CHANNEL,
     PASS,
     Arena,
@@ -13,7 +13,7 @@ from axis_mundi.combat.engine import (
     available_actions,
     resolve_beat,
 )
-from axis_mundi.content import load_content
+from axis_mundial.content import load_content
 
 C = load_content(DATA)
 KIT = [

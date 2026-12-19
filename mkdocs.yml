@@ -1,0 +1,99 @@
+site_name: axis-mundial
+site_description: A genre-neutral engine for scene-based multiplayer RPGs
+site_url: https://jamie-cunningham.github.io/axis-mundial/
+repo_url: https://github.com/jamie-cunningham/axis-mundial
+repo_name: jamie-cunningham/axis-mundial
+edit_uri: edit/main/docs/
+copyright: MIT licensed
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - content.code.annotate
+    - search.suggest
+  palette:
+    - scheme: slate
+      primary: deep orange
+      accent: amber
+      toggle: { icon: material/brightness-4, name: Light mode }
+    - scheme: default
+      primary: deep orange
+      accent: amber
+      toggle: { icon: material/brightness-7, name: Dark mode }
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [server]
+          options:
+            docstring_style: google
+            show_source: true
+            show_root_heading: true
+            show_root_full_path: false
+            members_order: source
+            separate_signature: true
+            show_signature_annotations: true
+            signature_crossrefs: true
+            merge_init_into_class: true
+            filters: ["!^_"]
+            show_if_no_docstring: true
+            heading_level: 2
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - def_list
+  - footnotes
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight: { anchor_linenums: true }
+  - pymdownx.inlinehilite
+  - pymdownx.snippets: { base_path: ["."], check_paths: true }
+  - pymdownx.tabbed: { alternate_style: true }
+
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Concepts:
+      - concepts/index.md
+      - Architecture: concepts/architecture.md
+      - Games and extension points: concepts/games.md
+      - Content as data: concepts/content.md
+      - World and the loop: concepts/world.md
+      - Combat: concepts/combat.md
+      - Crafting: concepts/crafting.md
+      - Social layer: concepts/social.md
+      - The client package: concepts/client.md
+  - Reference:
+      - reference/index.md
+      - Data files: reference/data-files.md
+      - HTTP and WebSocket protocol: reference/protocol.md
+      - Client package API: reference/client.md
+      - Python API:
+          - axis_mundial.game: reference/python/game.md
+          - axis_mundial.character: reference/python/character.md
+          - axis_mundial.content: reference/python/content.md
+          - axis_mundial.app: reference/python/app.md
+          - axis_mundial.store: reference/python/store.md
+          - axis_mundial.hub: reference/python/hub.md
+          - axis_mundial.crafting: reference/python/crafting.md
+          - axis_mundial.combat: reference/python/combat.md
+  - Project:
+      - Versioning and releases: project/releases.md
+      - Requesting engine changes: project/requests.md
+      - Contributing: project/contributing.md
+      - Changelog: project/changelog.md

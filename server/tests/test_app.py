@@ -75,3 +75,44 @@ def test_websocket(world):
         with pytest.raises(WebSocketDisconnect) as e:
             bad.receive_json()
         assert e.value.code == 4401
+
+
+def test_instance_messages_over_the_websocket():
+    from arena_game import ARENA, arena_systems
+
+    from axis_mundial.testing import make_world
+
+    c = client(make_world(arena_systems(), ARENA))
+    a, _ = register(c, "Ada")
+    with c.websocket_connect(f"/ws?token={a['token']}") as ws:
+        assert ws.receive_json()["type"] == "view"
+        ws.send_json({"type": "act", "action": "tally", "id": 1})
+        got = []
+        while not any(m["type"] == "instance" for m in got):
+            got.append(ws.receive_json())
+        inst = next(m for m in got if m["type"] == "instance")
+        assert inst["kind"] == "tally" and inst["view"] == {"count": 0}
+        assert inst["affordances"][0]["action"] == "add"
+        ws.send_json({"type": "act", "action": "add", "args": {"n": 3}, "id": 2})
+        got = []
+        while not any(m["type"] == "instance" and m["closed"] for m in got):
+            got.append(ws.receive_json())
+        m = ws.receive_json()
+        while m["type"] != "view" or m["view"]["instance"] is not None:
+            m = ws.receive_json()  # the close commit pushes a fresh view
+
+
+def test_rest_actions_push_to_websockets(world):
+    c = client(world)
+    a, _ = register(c, "Ada")
+    b, hb = register(c, "Bo")
+    with (
+        c.websocket_connect(f"/ws?token={a['token']}") as wa,
+        c.websocket_connect(f"/ws?token={b['token']}"),
+    ):
+        assert wa.receive_json()["type"] == "view"
+        r = c.post("/api/act", json={"action": "go", "target": "gate"}, headers=hb)
+        assert r.status_code == 200
+        m = wa.receive_json()
+        while m.get("text") != "Bo leaves.":
+            m = wa.receive_json()

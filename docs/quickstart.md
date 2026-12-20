@@ -56,7 +56,8 @@ What each part does:
   the place and pays the stamina; the method returns **effects**. It never
   mutates anything itself, so the action happens completely or not at all.
 - **`@on("encounter")`** handles the event the explore kit's table emits. Here
-  it is a one-line fight; a real game would start an instance (0.3.0).
+  it is a one-line fight; a real game would open a fight instance (see the
+  Flow kit).
 - **`view()`** adds this system's part to the player's view.
 
 ## 4. Run it

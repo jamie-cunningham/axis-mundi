@@ -1,0 +1,140 @@
+# A genre-neutral Flow kit.
+
+[settings.flow]
+tick_seconds = 0.5
+default_recovery = 1.0
+buffer_seconds = 1.0
+energy_regen = 1.0
+damage_scale = 0.5
+ranges = ["near", "far"]
+start_range = "far"
+health = "hp"
+energy = "stamina"
+starting_kit = ["strike", "dash", "heavy", "parry", "leap", "feint", "breathe", "flee"]
+encounter_event = "encounter"
+
+[statuses.exposed]
+name = "Exposed"
+damage_taken_mult = 1.5
+seconds = 2.0
+
+[statuses.staggered]
+name = "Staggered"
+stun = true
+seconds = 1.5
+
+[techniques.strike]
+name = "Strike"
+kind = "strike"
+category = "offense"
+damage = 8
+interrupts = true
+recovery = 1.0
+
+[techniques.dash]
+name = "Dash"
+kind = "strike"
+category = "movement"
+cost = 3
+damage = 6
+interrupts = true
+move = "near"
+reach = ["near", "far"]
+recovery = 1.5
+cooldown = 4.0
+
+[techniques.heavy]
+name = "Heavy Blow"
+kind = "technique"
+cost = 12
+damage = 22
+reach = ["near", "far"]
+cast = 1.5
+recovery = 1.0
+cooldown = 3.0
+tell = "winds up."
+
+[techniques.parry]
+name = "Parry"
+kind = "guard"
+category = "defense"
+cost = 2
+defense = { strike = 0.25, technique = 1.25 }
+on_defend = { strike = "staggered" }
+active = 1.0
+recovery = 0.5
+cooldown = 2.5
+
+[techniques.leap]
+name = "Leap"
+kind = "evade"
+cost = 4
+defense = { technique = 0.0 }
+airborne = true
+active = 1.0
+recovery = 0.5
+cooldown = 3.0
+
+[techniques.feint]
+name = "Feint"
+kind = "feint"
+cost = 3
+baits = { guard = "exposed", evade = "exposed" }
+disguise = "heavy"
+cast = 1.0
+recovery = 0.5
+cooldown = 3.0
+
+[techniques.breathe]
+name = "Breathe"
+kind = "recover"
+gain = 10
+cast = 1.5
+fragile = true
+recovery = 0.5
+
+[techniques.flee]
+name = "Flee"
+kind = "recover"
+flee_chance = 1.0
+cast = 2.0
+fragile = true
+recovery = 1.0
+
+[techniques.claw]
+name = "Claw"
+kind = "technique"
+cost = 8
+damage = 16
+cast = 1.0
+recovery = 1.0
+cooldown = 3.0
+
+[foes.wolf]
+name = "Wolf"
+desc = "Lean and quick."
+health = 30
+energy = 30
+kit = ["strike", "claw", "parry"]
+ai = { weights = { strike = 3, claw = 2, parry = 1 }, read = 0.5, react = [1, 2], pace = 0.8 }
+
+[foes.post]
+name = "Training Post"
+health = 1000
+energy = 0
+kit = ["strike"]
+ai = { pace = 0.0 }
+
+[foes.dummy]
+name = "Dummy"
+health = 5
+energy = 0
+kit = ["strike"]
+ai = { pace = 0.0 }
+
+[foes.brute]
+name = "Brute"
+health = 1000
+energy = 30
+kit = ["dash", "strike"]
+ai = { weights = { dash = 1, strike = 1 }, pace = 1.0, read = 0.0 }

@@ -75,6 +75,7 @@ nav:
       - Content as data: concepts/content.md
       - The world: concepts/world.md
       - Social layer: concepts/social.md
+      - Instances: concepts/instances.md
       - Kits: concepts/kits.md
       - The client: concepts/client.md
   - Reference:
@@ -90,12 +91,14 @@ nav:
           - axis_mundial.effects: reference/python/effects.md
           - axis_mundial.events: reference/python/events.md
           - axis_mundial.context: reference/python/context.md
+          - axis_mundial.instance: reference/python/instance.md
           - axis_mundial.content: reference/python/content.md
           - axis_mundial.core: reference/python/core.md
           - axis_mundial.store: reference/python/store.md
           - axis_mundial.app: reference/python/app.md
           - axis_mundial.typegen: reference/python/typegen.md
           - axis_mundial.testing: reference/python/testing.md
+          - axis_mundial.migrate: reference/python/migrate.md
           - axis_mundial.kits: reference/python/kits.md
   - Project:
       - Versioning and releases: project/releases.md

@@ -63,12 +63,39 @@ export interface Affordance {
 	reason: string; // why it is disabled, for the player
 }
 
+/** The instance the viewer is in (a fight, a crafting batch...). `V` is the
+ * instance type's own view; `kind` says which (`"flow"`, `"heatcraft"`...). */
+export interface InstanceView<V = unknown> {
+	id: string;
+	kind: string;
+	view: V;
+	affordances: Affordance[]; // commands: send them like any affordance
+	outcome: string | null;
+}
+
+/** Sent to members after every change inside an instance (many per second
+ * for a fight). The last one has `closed: true`; a fresh view follows. */
+export interface InstanceMessage<V = unknown, E = InstanceEvent>
+	extends InstanceView<V> {
+	type: 'instance';
+	at: number;
+	events: E[];
+	closed: boolean;
+}
+
+export interface InstanceEvent {
+	type: string;
+	tick: number;
+	[field: string]: unknown;
+}
+
 /** Everything one viewer's client shows. `S` maps system names to their views. */
 export interface View<S extends Record<string, unknown> = Record<string, unknown>> {
 	protocol: number;
 	you: You;
 	scene: Scene;
-	affordances: Affordance[];
+	affordances: Affordance[]; // world actions (only chat while in an instance)
+	instance: InstanceView | null;
 	systems: Partial<S>;
 }
 
@@ -121,6 +148,7 @@ export type ClientMessage =
 export type ServerMessage<S extends Record<string, unknown> = Record<string, unknown>> =
 	| { type: 'view'; view: View<S> }
 	| ChatMessage
+	| InstanceMessage
 	| {
 			type: 'result';
 			id: number | string | null;

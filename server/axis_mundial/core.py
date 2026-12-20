@@ -103,6 +103,8 @@ class WorldCore(System):
         "command.unknown": "Unknown command: {verb}.",
         "command.no_match": "You can't {verb} {what}.",
         "go.no_exit": "You can't get there from here.",
+        "instance.busy": "Someone there is busy with something else.",
+        "instance.locked": "Not now: finish what you are doing first.",
     }
 
     @action("go", label="Go", group="travel", verbs=("go", "walk", "travel"), affordance=False)

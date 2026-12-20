@@ -7,6 +7,7 @@ A game is a list of `System` objects. Each system declares what it adds:
     settings      a Settings model read from [settings.<name>] in the data
     texts         default player-facing text templates, by key
     resources()   the resource pools it owns (hp, qi, mana...)
+    instances     instance types it registers: {"fight": Fight}
 
 and decorates methods to take part in the world:
 
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
     from .content import Content
     from .context import Context
     from .entity import Entity
+    from .instance import Instance
     from .world import World
 
 
@@ -255,6 +257,7 @@ class System:
     settings: ClassVar[type[Settings] | None] = None
     texts: ClassVar[dict[str, str]] = {}
     view_model: ClassVar[type[BaseModel] | None] = None  # types view() for typegen
+    instances: ClassVar[dict[str, type[Instance]]] = {}
 
     _actions: ClassVar[list[ActionSpec]]
     _handlers: ClassVar[list[tuple[tuple[str, ...], str]]]

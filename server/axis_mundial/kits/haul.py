@@ -41,7 +41,9 @@ class Haul(System):
     }
 
     def setup(self) -> None:
-        self.world.handlers[self.config.lose_on].append(self._lose)
+        # First in line: a death handler that moves the entity somewhere safe
+        # must not bank the haul before it is lost.
+        self.world.handlers[self.config.lose_on].insert(0, self._lose)
 
     def _fmt(self, bag: dict[str, int]) -> str:
         return ", ".join(f"{q} {self.world.item_name(i)}" for i, q in bag.items())

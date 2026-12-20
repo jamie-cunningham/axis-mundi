@@ -41,6 +41,8 @@ flowchart TB
 - **Content** (`content.py`): every `.toml` file in the data folder, loaded into
   the systems' Pydantic models and checked at boot.
 - **World** (`world.py`): owns the entities, locations and the pipeline.
+- **Instances** (`instance.py`): bounded activities (fights, batches) with
+  their own state, clock and controllers; see [Instances](instances.md).
 - **Systems** (`system.py`): the game's rules and the kits, declared with
   decorators.
 - **Store** (`store.py`): plain records behind an interface; SQLite today.
@@ -84,6 +86,6 @@ synchronous (no `await` inside), so actions never interleave.
 
 ## Scaling boundary
 
-Locations (and, from 0.3.0, instances) own their state and their event
+Locations and instances own their state and their event
 streams. Nothing reaches across them except through the pipeline, so a busy
 place could later run in its own process without changing games.

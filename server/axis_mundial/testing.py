@@ -1,5 +1,7 @@
 """Test helpers: a hand-cranked clock, a world factory and a scripted player.
 
+`run_for(world, clock, seconds)` plays time forward the way the app does.
+
 ```python
 from axis_mundial.testing import FakeClock, Player, make_world
 
@@ -37,6 +39,19 @@ class FakeClock:
 
     def advance(self, seconds: float) -> None:
         self.t += seconds
+
+
+def run_for(world: World, clock: FakeClock, seconds: float, step: float = 0.05) -> None:
+    """Advance a fake clock in small steps, ticking instances (and the world
+    every `tick_seconds`) like the app does."""
+    end = clock.t + seconds
+    last = clock.t
+    while clock.t < end - 1e-9:
+        clock.advance(min(step, end - clock.t))
+        world.tick_instances()
+        if clock.t - last >= world.settings.tick_seconds:
+            last = clock.t
+            world.tick()
 
 
 def make_world(
@@ -94,6 +109,22 @@ class Player:
         out = self.view()["affordances"]
         return [a for a in out if action is None or a["action"] == action]
 
+    def instance(self) -> dict | None:
+        """The instance part of the current view (None when not in one)."""
+        return self.world.instance_view(self.id)
+
+    def updates(self, instance_id: str | None = None) -> list[dict]:
+        """Instance messages received (optionally for one instance)."""
+        return [
+            m
+            for m in self.messages
+            if m.get("type") == "instance" and instance_id in (None, m["id"])
+        ]
+
     def texts(self, kind: str | None = None) -> list[str]:
         """Texts of messages received (optionally of one kind)."""
-        return [m["text"] for m in self.messages if kind is None or m.get("kind") == kind]
+        return [
+            m["text"]
+            for m in self.messages
+            if m.get("type") == "message" and (kind is None or m.get("kind") == kind)
+        ]

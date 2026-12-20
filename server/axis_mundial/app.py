@@ -16,10 +16,12 @@ WebSocket `/ws?token=`
                        {"type": "ping"}
     server -> client   {"type": "view", "view"}      after anything that changed it
                        {"type": "message", ...}      chat, whispers, ambient, notices
+                       {"type": "instance", ...}     an instance's events and view
                        {"type": "result", "id", "ok", "error"?, "reply"}
                        {"type": "pong"}
 
-The app also runs `World.tick` every `[settings.world] tick_seconds`, and
+The app also runs `World.tick` every `[settings.world] tick_seconds` and
+`World.tick_instances` every 50 ms, and
 serves a built client from `static_dir` if given (SPA fallback `200.html`).
 A game can add routes with `extend(router, world)`.
 """
@@ -44,6 +46,8 @@ from .entity import Entity
 from .system import Refuse
 from .world import PROTOCOL, Commit, Result, World
 
+INSTANCE_POLL = 0.05  # seconds between instance clock checks
+
 
 class RegisterBody(BaseModel):
     name: str
@@ -65,7 +69,19 @@ class Connections:
         self._dirty: set[str] = set()
         self._outbox: list[tuple[list[str], dict]] = []
         self._flushing = False
+        self.loops: dict[WebSocket, asyncio.AbstractEventLoop] = {}  # each socket's loop
         world.listen(self.on_commit)
+
+    def add(self, pid: str, ws: WebSocket) -> None:
+        self.sockets.setdefault(pid, set()).add(ws)
+        self.loops[ws] = asyncio.get_running_loop()
+
+    def remove(self, pid: str, ws: WebSocket) -> None:
+        socks = self.sockets.get(pid, set())
+        socks.discard(ws)
+        self.loops.pop(ws, None)
+        if not socks:
+            self.sockets.pop(pid, None)
 
     def on_commit(self, c: Commit) -> None:
         for m in c.messages:
@@ -77,13 +93,13 @@ class Connections:
                 continue
             if pid in c.entities or e.location in c.locations:
                 self._dirty.add(pid)
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
+        # Flush on a socket's loop (in a server, the one loop), wherever the
+        # commit happened: a route, a WebSocket, the tick loop, a thread.
+        loop = next(iter(self.loops.values()), None)
+        if self._flushing or loop is None:
             return
-        if not self._flushing:
-            self._flushing = True
-            loop.call_soon(lambda: asyncio.ensure_future(self.flush()))
+        self._flushing = True
+        loop.call_soon_threadsafe(lambda: asyncio.ensure_future(self.flush()))
 
     async def flush(self) -> None:
         try:
@@ -100,9 +116,15 @@ class Connections:
             self._flushing = False
 
     async def send(self, pid: str, msg: dict) -> None:
+        here = asyncio.get_running_loop()
         for ws in list(self.sockets.get(pid, ())):
+            loop = self.loops.get(ws, here)
             try:
-                await ws.send_json(msg)
+                if loop is here:
+                    await ws.send_json(msg)
+                else:  # the socket lives on another loop (e.g. a test client)
+                    fut = asyncio.run_coroutine_threadsafe(ws.send_json(msg), loop)
+                    await asyncio.wrap_future(fut)
             except (WebSocketDisconnect, RuntimeError):
                 continue  # a dead socket; its own handler cleans up
 
@@ -129,7 +151,8 @@ def create_app(
         title: OpenAPI title.
         static_dir: a built client to serve (adapter-static output).
         extend: `fn(router, world)` to add the game's own routes.
-        tick: run `World.tick` in the background (off in some tests).
+        tick: run `World.tick` and `World.tick_instances` in the background
+            (off in some tests).
     """
     state: dict[str, Any] = {}
 
@@ -146,9 +169,13 @@ def create_app(
         if tick:
 
             async def loop() -> None:
+                last = w.clock()
                 while True:
-                    await asyncio.sleep(w.settings.tick_seconds)
-                    w.tick()
+                    await asyncio.sleep(INSTANCE_POLL)
+                    w.tick_instances()
+                    if w.clock() - last >= w.settings.tick_seconds:
+                        last = w.clock()
+                        w.tick()
 
             task = asyncio.create_task(loop())
         yield
@@ -159,7 +186,10 @@ def create_app(
 
     app = FastAPI(title=title, lifespan=lifespan)
 
-    def player(authorization: str = Header(default="")) -> Entity:
+    # Routes are `async def` on purpose: they run on the event loop, one at a
+    # time with the WebSocket handlers, so world changes never interleave and
+    # their pushes are scheduled on the loop.
+    async def player(authorization: str = Header(default="")) -> Entity:
         token = authorization.removeprefix("Bearer ").strip()
         e = get_world().by_token(token) if token else None
         if e is None:
@@ -169,15 +199,15 @@ def create_app(
     r = APIRouter()
 
     @r.get("/api/health")
-    def health():
+    async def health():
         return {"ok": True, "version": __version__, "protocol": PROTOCOL}
 
     @r.get("/api/content")
-    def content():
+    async def content():
         return get_world().content_view()
 
     @r.post("/api/register")
-    def register(body: RegisterBody):
+    async def register(body: RegisterBody):
         w = get_world()
         try:
             e = w.create_character(body.name)
@@ -186,11 +216,11 @@ def create_app(
         return {"token": e.token, "id": e.id, "view": w.view(e.id)}
 
     @r.get("/api/view")
-    def view(p: Entity = Depends(player)):
+    async def view(p: Entity = Depends(player)):
         return get_world().view(p.id)
 
     @r.post("/api/act")
-    def act(body: ActBody, p: Entity = Depends(player)):
+    async def act(body: ActBody, p: Entity = Depends(player)):
         w = get_world()
         if body.text is not None:
             res = w.submit_text(p.id, body.text)
@@ -215,7 +245,7 @@ def create_app(
         if e is None:
             await websocket.close(code=4401)
             return
-        conns.sockets.setdefault(e.id, set()).add(websocket)
+        conns.add(e.id, websocket)
         w.connect(e.id)
         await websocket.send_json({"type": "view", "view": w.view(e.id)})
         try:
@@ -237,10 +267,7 @@ def create_app(
         except WebSocketDisconnect:
             pass
         finally:
-            socks = conns.sockets.get(e.id, set())
-            socks.discard(websocket)
-            if not socks:
-                conns.sockets.pop(e.id, None)
+            conns.remove(e.id, websocket)
             w.disconnect(e.id)
 
     if static_dir is not None and Path(static_dir).is_dir():

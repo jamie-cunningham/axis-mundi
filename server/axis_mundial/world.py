@@ -18,8 +18,10 @@ there is no await inside the pipeline, so actions never interleave.
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import itertools
+import logging
 import math
 import random
 import time
@@ -37,12 +39,14 @@ from .context import Context
 from .core import CORE_SYSTEMS, Cooldowns
 from .entity import Entity, Location
 from .events import Event
+from .instance import Command, Instance
 from .schema import Component
 from .store import SqliteStore, Store
 from .system import ActionSpec, Affordance, NotHere, Refuse, ResourceSpec, System
 
 PROTOCOL = 2
 MAX_DEPTH = 16
+log = logging.getLogger("axis_mundial")
 
 
 @dataclass
@@ -77,6 +81,8 @@ class UnitOfWork:
         self.reply: dict[str, Any] = {}
         self.jobs: list[dict] | None = None  # copy of world jobs, if touched
         self.places: set[str] = set()  # locations whose occupants changed
+        self.opened: list[Instance] = []  # instances opened by this unit of work
+        self.records: dict[str, dict] | None = None  # copy of open-instance records
 
     def entity(self, entity_id: str) -> Entity:
         if entity_id in self.removed:
@@ -108,6 +114,14 @@ class UnitOfWork:
         if self.jobs is None:
             self.jobs = list(self.world.jobs)
         self.jobs.append({"at": at, "name": name, "data": data, "actor": actor})
+
+    def record_instance(self, inst_id: str, record: dict | None) -> None:
+        if self.records is None:
+            self.records = dict(self.world._records)
+        if record is None:
+            self.records.pop(inst_id, None)
+        else:
+            self.records[inst_id] = record
 
 
 class World:
@@ -157,6 +171,7 @@ class World:
         self.catch_ups: list[Callable] = []
         self.ticks: list[tuple[float, Callable]] = []
         self.resource_specs: dict[str, ResourceSpec] = {}
+        self.instance_types: dict[str, tuple[type[Instance], System]] = {}
         self._register()
 
         cfg = self.content.settings["world"]
@@ -174,9 +189,13 @@ class World:
         self._last_tick: dict[Callable, float] = {}
         self._listeners: list[Callable[[Commit], None]] = []
         self._ids = itertools.count(1)
+        self.instances: dict[str, Instance] = {}
+        self._seat: dict[str, str] = {}  # entity id -> instance id
+        self._records: dict[str, dict] = {}
         self._load_world()
         for s in self.systems:
             s.setup()
+        self._recover_instances()
 
     # ===== registration ======================================================
     def _register(self) -> None:
@@ -200,6 +219,10 @@ class World:
                     self.guards[a].append(getattr(s, attr))
             self.catch_ups += [getattr(s, attr) for attr in s._catch_ups]
             self.ticks += [(sec, getattr(s, attr)) for sec, attr in s._every]
+            for name, cls in s.instances.items():
+                if name in self.instance_types:
+                    problems.append(f"instance type {name!r} is declared twice")
+                self.instance_types[name] = (cls, s)
             for r in s.resources():
                 if r.name in self.resource_specs:
                     problems.append(f"resource {r.name!r} is declared twice")
@@ -216,6 +239,7 @@ class World:
                     comps, _ = self._load_components(raw)
                     self.locations[lid].state = comps
         self.jobs = list(state.get("jobs", []))
+        self._records = dict(state.get("instances", {}))
         for rec in self.store.npcs():
             self._cache_put(self._from_record(rec))
 
@@ -367,6 +391,12 @@ class World:
         Returns a `Result`; a refusal is `ok=False` with a player-facing
         `error`, and nothing changed.
         """
+        inst = self.instance_of(actor_id)
+        if inst is not None:
+            if action in inst.commands:
+                return self._instance_act(inst, actor_id, action, target, args or {}, limit)
+            if action not in inst.allows:
+                return Result(False, self.text("instance.locked"))
         spec = self.actions.get(action)
         if spec is None:
             return Result(False, self.text("action.unknown"))
@@ -396,6 +426,7 @@ class World:
             effects.append(fx.Emit("action.done", info, actor.id, None))
             self.apply(uow, effects)
             self.commit(uow)
+            self._close_finished()
             return Result(True, reply=uow.reply)
         except (Refuse, fx.EffectError) as e:
             return Result(False, self.text(e.key, **e.values))
@@ -406,6 +437,17 @@ class World:
         text = " ".join(str(text).split())
         if not text:
             return Result(False, "")
+        inst = self.instance_of(actor_id)
+        if inst is not None:
+            offers = [a for a in inst.affordances(actor_id) if a.enabled]
+            want = text.lower()
+            for match in (
+                lambda a: a.label.lower() == want,
+                lambda a: a.label.lower().startswith(want),
+            ):
+                for a in offers:
+                    if match(a):
+                        return self.submit(actor_id, a.action, a.target, a.args, limit=limit)
         verb, _, rest = text.partition(" ")
         actor = self.get(actor_id)
         ctx = Context(self, None, actor)
@@ -492,6 +534,9 @@ class World:
         seconds = uow.now - e.last_tick
         if seconds <= 0:
             return
+        inst = self.instance_of(e.id)
+        if inst is not None and not inst.catch_up:  # the instance owns its members' time
+            return
         effects: list[fx.Effect] = []
         for spec in self.resource_specs.values():
             if spec.regen is None or not self._has_resource(e, spec):
@@ -518,6 +563,10 @@ class World:
         }
         if uow.jobs is not None:
             state["jobs"] = uow.jobs
+        for inst in uow.opened:
+            uow.record_instance(inst.id, inst.record())
+        if uow.records is not None:
+            state["instances"] = uow.records
         self.store.commit(records, sorted(uow.removed), state)
 
         for e in uow.entities.values():
@@ -534,6 +583,15 @@ class World:
             uow.places.add(lid)
         if uow.jobs is not None:
             self.jobs = uow.jobs
+        if uow.records is not None:
+            self._records = uow.records
+        for inst in uow.opened:
+            self.instances[inst.id] = inst
+            for eid in inst.members:
+                self._seat[eid] = inst.id
+            events, inst.events = inst.events, []
+            for eid in inst.members:
+                uow.messages.append(fx.Message(inst.payload(eid, events), to=(eid,)))
 
         messages = []
         for m in uow.messages:
@@ -586,6 +644,7 @@ class World:
         self._catch_up(uow, e)
         self.apply(uow, [fx.Emit(name, {}, e.id, e.location)])
         self.commit(uow)
+        self._close_finished()
 
     def tick(self) -> None:
         """Run due scheduled events and @every handlers. The app calls this
@@ -605,6 +664,160 @@ class World:
             self._last_tick[fn] = uow.now
             self.apply(uow, fn(Context(self, uow)))
         self.commit(uow)
+        self._close_finished()
+
+    # ===== instances ================================================================
+    def instance_of(self, entity_id: str) -> Instance | None:
+        """The open instance an entity is in, if any."""
+        iid = self._seat.get(entity_id)
+        return self.instances.get(iid) if iid else None
+
+    def _instance_act(
+        self,
+        inst: Instance,
+        seat: str,
+        command: str,
+        target: str | None,
+        args: dict,
+        limit: bool,
+    ) -> Result:
+        try:
+            if limit:
+                self._rate_limit(seat)
+            if inst.catch_up and seat in inst.members:  # credit time before it changes
+                uow = UnitOfWork(self)
+                self._catch_up(uow, uow.entity(seat))
+                self.commit(uow, quiet=True)
+            inst.act(seat, command, target, args)
+        except Refuse as e:
+            return Result(False, self.text(e.key, **e.values))
+        inst.last_active = self.clock()
+        if not inst.tick_seconds:
+            self._think(inst)
+        self._settle(inst, changed=True)
+        return Result(True)
+
+    def _think(self, inst: Instance) -> None:
+        for seat, ctl in list(inst.controllers.items()):
+            if inst.outcome:
+                return
+            pick: Command | str | None = ctl.decide(inst, seat)
+            if pick is None:
+                continue
+            command, target, args = (pick, None, {}) if isinstance(pick, str) else pick
+            try:
+                inst.act(seat, command, target, args or {})
+            except Refuse:
+                continue
+
+    def tick_instances(self, max_steps: int = 50) -> None:
+        """Step instances whose clock is due and close idle ones. The app
+        calls this many times a second; tests call it directly."""
+        now = self.clock()
+        for inst in list(self.instances.values()):
+            if inst.id not in self.instances:
+                continue
+            steps = 0
+            try:
+                if (
+                    inst.idle_seconds is not None
+                    and not inst.outcome
+                    and now - inst.last_active >= inst.idle_seconds
+                ):
+                    inst.outcome = "abandoned"
+                tick = inst.tick_seconds
+                while tick and not inst.outcome and inst.next_tick <= now:
+                    if steps >= max_steps:  # far behind: drop the backlog
+                        inst.next_tick = now + tick
+                        break
+                    self._think(inst)
+                    inst.step()
+                    inst.ticks += 1
+                    inst.next_tick += tick
+                    steps += 1
+            except Exception:
+                log.exception("instance %s failed", inst.id)
+                inst.outcome = "error"
+            self._settle(inst, changed=bool(steps))
+
+    def _settle(self, inst: Instance, changed: bool) -> None:
+        if inst.outcome:
+            self._close(inst)
+            return
+        events, inst.events = inst.events, []
+        if not (changed or events):
+            return
+        self._publish([(inst.payload(e, events), [e]) for e in inst.members])
+
+    def _close_finished(self) -> None:
+        """Close instances whose outcome a world action or handler set."""
+        for inst in [i for i in self.instances.values() if i.outcome]:
+            if inst.id in self.instances:
+                self._close(inst)
+
+    def _publish(self, messages: list[tuple[dict, list[str]]]) -> None:
+        """Send messages without a store write (instance updates)."""
+        now = self.clock()
+        out = [{"payload": {"id": next(self._ids), "at": now, **p}, "to": to} for p, to in messages]
+        commit = Commit(set(), set(), out)
+        for fn in self._listeners:
+            fn(commit)
+
+    def _close(self, inst: Instance) -> None:
+        if inst.catch_up:  # credit time up to now while still inside
+            uow = UnitOfWork(self)
+            for eid in inst.members:
+                with contextlib.suppress(KeyError):
+                    self._catch_up(uow, uow.entity(eid))
+            self.commit(uow, quiet=True)
+        self.instances.pop(inst.id, None)
+        for eid in inst.members:
+            if self._seat.get(eid) == inst.id:
+                del self._seat[eid]
+        events, inst.events = inst.events, []
+
+        def run(with_result: bool) -> None:
+            uow = UnitOfWork(self)
+            for eid in inst.members:
+                with contextlib.suppress(KeyError):
+                    uow.entity(eid).last_tick = uow.now
+            if with_result:
+                self.apply(uow, inst.close(Context(self, uow)))
+            data = {"instance": inst.id, "type": inst.type, "outcome": inst.outcome}
+            self.apply(uow, [fx.Emit("instance.closed", data, eid) for eid in inst.members])
+            uow.record_instance(inst.id, None)
+            for eid in inst.members:
+                payload = inst.payload(eid, events, closed=True)
+                uow.messages.append(fx.Message(payload, to=(eid,)))
+            self.commit(uow)
+
+        try:
+            run(True)
+        except (Refuse, fx.EffectError, KeyError):
+            log.exception("closing instance %s failed; closing without its result", inst.id)
+            run(False)
+
+    def _recover_instances(self) -> None:
+        """Close instances that were open when the process stopped."""
+        if not self._records:
+            return
+        uow = UnitOfWork(self)
+        for rec in self._records.values():
+            reg = self.instance_types.get(rec.get("type", ""))
+            members = [m for m in rec.get("members", {}) if self._exists(m)]
+            if reg is not None:
+                self.apply(uow, reg[0].recover(Context(self, uow), rec))
+            data = {"instance": rec.get("id"), "type": rec.get("type"), "outcome": "abandoned"}
+            self.apply(uow, [fx.Emit("instance.closed", data, m) for m in members])
+            uow.record_instance(rec.get("id", ""), None)
+        self.commit(uow)
+
+    def _exists(self, entity_id: str) -> bool:
+        try:
+            self.get(entity_id)
+        except KeyError:
+            return False
+        return True
 
     # ===== views ====================================================================
     def view(self, entity_id: str) -> dict:
@@ -662,7 +875,21 @@ class World:
                 "chat": list(self.chat.get(loc.id, ())),
             },
             "affordances": [a.to_dict() for a in self.affordances(ctx)],
+            "instance": self.instance_view(e.id),
             "systems": systems,
+        }
+
+    def instance_view(self, entity_id: str) -> dict | None:
+        """The instance part of an entity's view (None when not in one)."""
+        inst = self.instance_of(entity_id)
+        if inst is None:
+            return None
+        return {
+            "id": inst.id,
+            "kind": inst.type,
+            "view": inst.view(entity_id),
+            "affordances": [a.to_dict() for a in inst.affordances(entity_id)],
+            "outcome": inst.outcome,
         }
 
     def _offers(self, spec: ActionSpec, ctx: Context) -> list[Affordance]:
@@ -676,7 +903,10 @@ class World:
         """What `ctx.actor` can do now. Actions refused for the place
         (`Requires.tags`) are left out; other refusals are greyed out."""
         out = []
+        inst = self.instance_of(ctx.actor.id) if ctx.actor else None
         for spec in self.actions.values():
+            if inst is not None and spec.name not in inst.allows:
+                continue
             for a in self._offers(spec, ctx):
                 a.action = spec.name
                 a.group = a.group or spec.group

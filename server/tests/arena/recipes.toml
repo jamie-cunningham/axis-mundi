@@ -1,0 +1,15 @@
+[settings.heatcraft]
+station = "station"
+fail_item = "slag"
+drift = [0, 0]
+raise_by = 10
+lower_by = 10
+start_heat = 50
+
+[recipes.blade]
+station = "forge"
+ingredients = { ore = 2, coal = 1 }
+output = "blade"
+steps = 3
+band = [55, 75]
+yields = [0, 0, 1, 2]

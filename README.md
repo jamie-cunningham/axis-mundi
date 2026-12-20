@@ -21,7 +21,7 @@ pip install axis-mundial        # server (Python 3.12+)
 npm install axis-mundial        # client (Svelte 5)
 ```
 
-Games pin exact versions (`axis-mundial==0.2.0`, `"axis-mundial": "0.2.0"`) and
+Games pin exact versions (`axis-mundial==0.3.0`, `"axis-mundial": "0.3.0"`) and
 upgrade deliberately. Start with the
 [quickstart](https://jamie-cunningham.github.io/axis-mundial/quickstart/), which
 is also in [`examples/quickstart`](examples/quickstart).

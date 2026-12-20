@@ -426,6 +426,7 @@ class World:
             effects.append(fx.Emit("action.done", info, actor.id, None))
             self.apply(uow, effects)
             self.commit(uow)
+            self._close_finished()
             return Result(True, reply=uow.reply)
         except (Refuse, fx.EffectError) as e:
             return Result(False, self.text(e.key, **e.values))
@@ -531,7 +532,10 @@ class World:
 
     def _catch_up(self, uow: UnitOfWork, e: Entity) -> None:
         seconds = uow.now - e.last_tick
-        if seconds <= 0 or e.id in self._seat:  # an instance owns its members' time
+        if seconds <= 0:
+            return
+        inst = self.instance_of(e.id)
+        if inst is not None and not inst.catch_up:  # the instance owns its members' time
             return
         effects: list[fx.Effect] = []
         for spec in self.resource_specs.values():
@@ -640,6 +644,7 @@ class World:
         self._catch_up(uow, e)
         self.apply(uow, [fx.Emit(name, {}, e.id, e.location)])
         self.commit(uow)
+        self._close_finished()
 
     def tick(self) -> None:
         """Run due scheduled events and @every handlers. The app calls this
@@ -659,6 +664,7 @@ class World:
             self._last_tick[fn] = uow.now
             self.apply(uow, fn(Context(self, uow)))
         self.commit(uow)
+        self._close_finished()
 
     # ===== instances ================================================================
     def instance_of(self, entity_id: str) -> Instance | None:
@@ -678,6 +684,10 @@ class World:
         try:
             if limit:
                 self._rate_limit(seat)
+            if inst.catch_up and seat in inst.members:  # credit time before it changes
+                uow = UnitOfWork(self)
+                self._catch_up(uow, uow.entity(seat))
+                self.commit(uow, quiet=True)
             inst.act(seat, command, target, args)
         except Refuse as e:
             return Result(False, self.text(e.key, **e.values))
@@ -739,6 +749,12 @@ class World:
             return
         self._publish([(inst.payload(e, events), [e]) for e in inst.members])
 
+    def _close_finished(self) -> None:
+        """Close instances whose outcome a world action or handler set."""
+        for inst in [i for i in self.instances.values() if i.outcome]:
+            if inst.id in self.instances:
+                self._close(inst)
+
     def _publish(self, messages: list[tuple[dict, list[str]]]) -> None:
         """Send messages without a store write (instance updates)."""
         now = self.clock()
@@ -748,6 +764,12 @@ class World:
             fn(commit)
 
     def _close(self, inst: Instance) -> None:
+        if inst.catch_up:  # credit time up to now while still inside
+            uow = UnitOfWork(self)
+            for eid in inst.members:
+                with contextlib.suppress(KeyError):
+                    self._catch_up(uow, uow.entity(eid))
+            self.commit(uow, quiet=True)
         self.instances.pop(inst.id, None)
         for eid in inst.members:
             if self._seat.get(eid) == inst.id:

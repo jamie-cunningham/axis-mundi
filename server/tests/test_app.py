@@ -100,3 +100,19 @@ def test_instance_messages_over_the_websocket():
         m = ws.receive_json()
         while m["type"] != "view" or m["view"]["instance"] is not None:
             m = ws.receive_json()  # the close commit pushes a fresh view
+
+
+def test_rest_actions_push_to_websockets(world):
+    c = client(world)
+    a, _ = register(c, "Ada")
+    b, hb = register(c, "Bo")
+    with (
+        c.websocket_connect(f"/ws?token={a['token']}") as wa,
+        c.websocket_connect(f"/ws?token={b['token']}"),
+    ):
+        assert wa.receive_json()["type"] == "view"
+        r = c.post("/api/act", json={"action": "go", "target": "gate"}, headers=hb)
+        assert r.status_code == 200
+        m = wa.receive_json()
+        while m.get("text") != "Bo leaves.":
+            m = wa.receive_json()

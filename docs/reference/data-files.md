@@ -184,6 +184,7 @@ breaks casts), `seconds = 1.5`.
 | `flow.won`, `flow.lost`, `flow.fled`, `flow.escaped` | You defeat the {foe}. / The {foe} defeats you. / You escape from the {foe}. / The {foe} gets away. |
 | `flow.unknown`, `flow.not_fighting`, `flow.not_ready`, `flow.no_foe` | You don't know that technique. / You are not fighting. / Not ready. / Nothing to fight. |
 | `flow.auto_on`, `flow.auto_off` | Auto / Manual (button labels) |
+| `flow.encounter` | A {foe} blocks your path! |
 | `heatcraft.begin`, `heatcraft.made`, `heatcraft.ruined`, `heatcraft.abandoned` | You begin a batch. / The batch yields {qty} {item}. / The batch is ruined. / You abandon the batch. |
 | `heatcraft.empty`, `heatcraft.bad_move` | Add some ingredients first. / Raise, hold or lower the heat. |
 | `heatcraft.raise`, `heatcraft.hold`, `heatcraft.lower` | Raise / Hold / Lower (button labels) |

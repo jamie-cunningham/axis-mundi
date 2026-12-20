@@ -49,7 +49,10 @@ command or tick. That is what makes real-time fights cheap.
 
 Time inside an instance is not caught up: a member's regen and `@catch_up`
 handlers don't run for it. When the instance closes, the members' clocks
-restart from that moment.
+restart from that moment. A type that runs alongside idle progress (a
+breathing exercise during meditation) sets `catch_up = True`: catch-up keeps
+running while inside, and is credited once more when it closes. Its
+`@catch_up` handlers can read the instance with `ctx.instance(entity)`.
 
 ## Seats and controllers
 
@@ -70,7 +73,9 @@ auto-play are one code path.
 
 ## Closing
 
-Set `self.outcome` (any string) to close. `Instance.close(ctx)` returns
+Set `self.outcome` (any string) to close. A world action or handler may set
+it too (`ctx.instance(actor).outcome = "stopped"`, for an action listed in
+`allows`): the instance closes as soon as that action commits. `Instance.close(ctx)` returns
 effects applied in **one unit of work**: resources written back, items
 given, a defeat event. Core then emits `instance.closed` for each member with
 `{"instance", "type", "outcome"}` and sends the last `instance` message

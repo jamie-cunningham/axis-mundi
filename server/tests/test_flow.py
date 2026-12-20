@@ -136,3 +136,23 @@ def test_a_bad_range_in_data_is_reported(tmp_path):
     f.write_text(f.read_text().replace('move = "near"', 'move = "orbit"'))
     with pytest.raises(ValueError, match="orbit"):
         make_world(arena_systems(), tmp_path / "d")
+
+
+def test_auto_play_preference_is_kept(world, clock, ada):
+    from axis_mundial.kits.flow import Kit
+
+    ada.act("spar", "dummy")
+    ada.act("auto", on=True)
+    run_for(world, clock, 20)
+    assert ada.entity.get(Kit).auto
+    ada.act("spar", "post")
+    assert fight_view(ada)["auto"]
+
+
+def test_unknown_techniques_are_dropped(world, ada):
+    from axis_mundial.kits.flow import Kit
+
+    world.get(ada.id).components[Kit.key] = Kit(techniques=["strike", "gone"])
+    ada.act("spar", "post")
+    assert [a["label"] for a in ada.instance()["affordances"]][:1] == ["Strike"]
+    assert len(ada.instance()["affordances"]) == 2  # Strike + Auto

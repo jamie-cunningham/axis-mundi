@@ -11,7 +11,9 @@ where noted; xianxia-game moves onto this release.
   `step()`; `close()` applies the result in one unit of work. Seats and
   `Controller`s make NPCs, auto-play and PvP one code path. Members are
   locked to the instance's commands plus chat; idle instances are abandoned;
-  a restart abandons open instances and calls `recover()` to refund.
+  a restart abandons open instances and calls `recover()` to refund. Types
+  with `catch_up = True` keep members' idle progress running. A world action
+  or handler that sets an instance's `outcome` closes it on commit.
 - **New:** events `instance.opened` and `instance.closed`; `World.tick_instances`
   (the app runs it every 50 ms); `World.instance_of`, `World.instance_view`;
   `System.instances`; `testing.run_for` and `Player.instance` / `updates`.
@@ -27,6 +29,9 @@ where noted; xianxia-game moves onto this release.
   `[settings.heatcraft]`, `heatcraft.finished`.
 - **New:** `axis_mundial.migrate.migrate_legacy` imports 0.1 character saves
   (same ids and tokens) with a `convert` hook for the game's own fields.
+- **Changed:** the haul kit empties the haul before other `lose_on` handlers
+  run (a death handler that moves the entity to a safe place no longer banks
+  it first).
 - **New (client):** `InstanceView`, `InstanceMessage` and `InstanceEvent`
   types; `axis-mundial/kits/flow` and `axis-mundial/kits/heatcraft`.
 

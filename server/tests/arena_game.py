@@ -79,6 +79,13 @@ class Clock3(Instance):
             self.outcome = "rang"
 
 
+class Hum(Instance):
+    """Runs alongside idle progress (catch_up) and allows the `hush` action."""
+
+    catch_up = True
+    allows = ("say", "whisper", "hush")
+
+
 class Adder(Controller):
     def decide(self, inst, seat):
         return ("add", None, {"n": 1})
@@ -87,7 +94,18 @@ class Adder(Controller):
 class Games(System):
     """Test-only actions that open instances."""
 
-    instances = {"tally": Tally, "clock3": Clock3}
+    instances = {"tally": Tally, "clock3": Clock3, "hum": Hum}
+
+    @action("hum", group="scene")
+    def hum(self, ctx: Context):
+        return [ctx.open_instance("hum", {"solo": [ctx.actor.id]})]
+
+    @action("hush", affordance=False)
+    def hush(self, ctx: Context):
+        inst = ctx.instance(ctx.actor)
+        if inst is None:
+            raise Refuse("Nothing to hush.")
+        inst.outcome = "hushed"
 
     @action("tally", group="scene")
     def tally(self, ctx: Context):

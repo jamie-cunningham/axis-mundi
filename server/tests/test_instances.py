@@ -124,3 +124,16 @@ def test_restart_recovers_open_instances(tmp_path):
     assert seen(w2, "instance.closed")[0].data["outcome"] == "abandoned"
     w3 = make_world(arena_systems(), ARENA, clock=clock, store=SqliteStore(path))
     assert w3.get(ada.id).containers["bag"]["coal"] == 2  # only once
+
+
+def test_catch_up_instances_keep_idle_progress(world, clock):
+    ada = Player.join(world, "Ada")
+    world.get(ada.id).resources["stamina"] = 10.0
+    ada.act("hum")
+    clock.advance(5)
+    assert ada.view()["you"]["resources"]["stamina"]["value"] == 15.0
+    clock.advance(3)
+    assert ada.act("hush").ok  # a world action sets the outcome: it closes now
+    assert ada.instance() is None
+    assert seen(world, "instance.closed")[0].data["outcome"] == "hushed"
+    assert world.get(ada.id).resources["stamina"] == 18.0

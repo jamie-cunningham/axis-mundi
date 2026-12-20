@@ -55,8 +55,8 @@ Data (all ids, kinds, ranges and numbers are the game's):
     kit = ["strike"]
     ai = { weights = { strike = 3 }, read = 0.4 }
 
-When a fight closes, each member entity's health and energy are written back
-and `flow.ended` is emitted for it with `{"instance", "result"` (`won`,
+When a fight closes, each member entity's health and energy (and whether it
+was on auto-play, in the `Kit` component) are written back and `flow.ended` is emitted for it with `{"instance", "result"` (`won`,
 `lost`, `fled`)`, "foes", "opponents", "uses"}`. Games give loot, mastery or
 experience from that event. A game changes how an entity fights (power, kit,
 per-technique damage) by subclassing `Flow` and overriding `fighter`.
@@ -178,9 +178,10 @@ class FlowSettings(Settings):
 
 
 class Kit(Component):
-    """The techniques an entity knows."""
+    """The techniques an entity knows, and whether it fights on auto-play."""
 
     techniques: list[str] = Field(default_factory=list)
+    auto: bool = False
 
 
 # ----- fighters -----------------------------------------------------------------
@@ -209,6 +210,7 @@ class Fighter:
     power: float = 1.0
     damage_mult: dict[str, float] = field(default_factory=dict)
     can_flee: bool = True
+    auto: bool = False  # starts on auto-play
     entity: str | None = None
     foe: str | None = None
     desc: str = ""
@@ -251,7 +253,10 @@ class FlowFight(Instance):
         self.fighters: dict[str, Fighter] = {}
         flow: Flow = self.system  # type: ignore[assignment]
         for m in self.members.values():
-            self.fighters[m.entity] = flow.fighter(ctx, ctx.entity(m.entity), m.side)
+            f = flow.fighter(ctx, ctx.entity(m.entity), m.side)
+            self.fighters[m.entity] = f
+            if f.auto:
+                self.controllers.setdefault(m.entity, FlowBrain(cfg.auto_fill))
         foes: dict[str, FoeDef] = ctx.content.all("foes")
         side = self.params.get("foe_side", "foes")
         for n, fid in enumerate(self.params.get("foes", ())):
@@ -571,6 +576,7 @@ class FlowFight(Instance):
             out += [
                 ctx.resource(f.entity, cfg.health, set=f.hp),
                 ctx.resource(f.entity, cfg.energy, set=f.energy),
+                ctx.modify(f.entity, Kit, auto=seat in self.controllers),
                 ctx.journal(f.entity, f"flow.{result}", foe=others[0].name if others else ""),
                 Emit(
                     "flow.ended",
@@ -727,6 +733,7 @@ class Flow(System):
         "flow.fled": "You escape from the {foe}.",
         "flow.escaped": "The {foe} gets away.",
         "flow.no_foe": "Nothing to fight.",
+        "flow.encounter": "A {foe} blocks your path!",
     }
 
     def validate(self, content) -> list[str]:
@@ -745,6 +752,8 @@ class Flow(System):
         """Build an entity's fighter. Override to add power, mastery, gear."""
         cfg: FlowSettings = self.config
         kit = entity.get(Kit)
+        known = self.world.content.all("techniques")
+        techniques = kit.techniques if kit else cfg.starting_kit
         return Fighter(
             seat=entity.id,
             side=side,
@@ -753,8 +762,9 @@ class Flow(System):
             max_hp=ctx.max(entity, cfg.health),
             energy=entity.resources.get(cfg.energy, 0.0),
             max_energy=ctx.max(entity, cfg.energy),
-            kit=list(kit.techniques if kit else cfg.starting_kit),
+            kit=[t for t in techniques if t in known],  # data may have dropped some
             entity=entity.id,
+            auto=bool(kit and kit.auto),
         )
 
     def foe_fighter(self, foe: FoeDef, seat: str, side: str) -> Fighter:
@@ -792,7 +802,8 @@ class Flow(System):
         foe = ev.data.get(self.config.encounter_key)
         if not foe or ev.actor is None:
             return None
-        return [self.fight(ctx, ev.actor, foe)]
+        name = ctx.content.all("foes")[foe].name if foe in ctx.content.all("foes") else foe
+        return [self.fight(ctx, ev.actor, foe), ctx.journal(ev.actor, "flow.encounter", foe=name)]
 
     @on("entity.created")
     def _starting_kit(self, ctx: Context, ev: Event):

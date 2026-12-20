@@ -53,6 +53,9 @@ safe_tag = "safe"         # entering a location with this tag banks the haul
 lose_on = "entity.died"   # this event (actor = the entity) empties the haul
 ```
 
+The haul is emptied before any other handler of `lose_on` runs, so a death
+handler that moves the entity somewhere safe doesn't bank it first.
+
 List both containers in `[settings.world] containers`.
 
 ## Flow (`axis_mundial.kits.flow`)
@@ -98,6 +101,10 @@ energy = 20
 kit = ["strike"]
 ai = { weights = { strike = 3 }, read = 0.4, react = [1, 2], pace = 0.7 }
 ```
+
+A fight opened by `encounter_event` also journals `flow.encounter` ("A {foe}
+blocks your path!"). An entity's `Kit` remembers whether it fights on
+auto-play; techniques no longer in the data are skipped.
 
 A fight has two sides. Each can be a player, an NPC entity (pass a
 `FlowBrain` controller), or a foe from `[foes.<id>]`. Open one with

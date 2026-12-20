@@ -26,9 +26,12 @@ What core guarantees
     - an entity is in at most one instance (`instance.busy` otherwise);
     - while in one, it can only use the instance's `commands` and the world
       actions listed in `allows` (chat, by default);
-    - time spent in an instance is not caught up: the instance owns it;
+    - time spent in an instance is not caught up: the instance owns it
+      (unless the type sets `catch_up = True`);
     - members get `{"type": "instance", ...}` messages with the instance's
       events and their own view after every change;
+    - an instance whose `outcome` a world action or handler set closes as
+      soon as that action commits;
     - an instance idle for `idle_seconds` closes with outcome `"abandoned"`;
     - a restart closes open instances with outcome `"abandoned"` and calls
       the type's `recover(ctx, record)`, so a game can refund what `open`
@@ -83,6 +86,11 @@ class Instance:
         allows: world actions members may still use while inside.
         idle_seconds: close as `"abandoned"` after this long without a
             command (None = never).
+        catch_up: keep crediting members' regen and `@catch_up` handlers
+            while inside (for activities that run alongside idle progress,
+            like a breathing exercise during meditation); members are caught
+            up before each of their commands. Default: the instance owns its
+            members' time.
 
     Attributes:
         id: unique id (`type-N`).
@@ -100,6 +108,7 @@ class Instance:
     commands: ClassVar[tuple[str, ...]] = ()
     allows: ClassVar[tuple[str, ...]] = ("say", "whisper")
     idle_seconds: ClassVar[float | None] = None
+    catch_up: ClassVar[bool] = False
 
     world: World = field(repr=False)
     system: System = field(repr=False)

@@ -24,3 +24,17 @@
     options:
       show_root_heading: false
       heading_level: 3
+
+## flow
+
+::: axis_mundial.kits.flow
+    options:
+      show_root_heading: false
+      heading_level: 3
+
+## heatcraft
+
+::: axis_mundial.kits.heatcraft
+    options:
+      show_root_heading: false
+      heading_level: 3

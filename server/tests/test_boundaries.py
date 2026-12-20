@@ -4,7 +4,17 @@ import ast
 from pathlib import Path
 
 PKG = Path(__file__).parents[1] / "axis_mundial"
-PUBLIC = {"context", "effects", "events", "schema", "system", "entity", "content", "core"}
+PUBLIC = {
+    "instance",
+    "context",
+    "effects",
+    "events",
+    "schema",
+    "system",
+    "entity",
+    "content",
+    "core",
+}
 
 
 def imports(path: Path) -> list[tuple[int, str | None]]:

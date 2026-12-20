@@ -21,11 +21,11 @@ The design is in the [core redesign proposal](https://claude.ai/artifact/Srb5Xbj
 
 - **Core** (`server/axis_mundial/*.py`): machinery with no game rule in it.
   The genre's nouns (Entity, Component, Resource, Location, Container,
-  Definition, Clock; Instance, Controller and Group from 0.3/0.5) and verbs
+  Definition, Clock, Instance, Controller; Group from 0.5) and verbs
   (the action pipeline, Effect, Event, catch-up/tick, persistence, the view and
   affordances), plus transport, typegen and the test harness.
 - **Kits** (`server/axis_mundial/kits/`): optional reusable rule systems
-  (explore, loot, haul; Flow combat and heat-band crafting in 0.3). They import
+  (explore, loot, haul, Flow combat, heat-band crafting). They import
   only public core modules, never each other; core never imports kits. Tests in
   `test_boundaries.py` enforce this.
 - **Games**: everything else, as systems in the game's repo.
@@ -58,6 +58,8 @@ overrides. Location `tags` have no meaning to core.
 | world clock | `@every(seconds)`, `ctx.schedule` |
 | what the client shows | `System.view`, `presence`, `content_view`, `view_model` |
 | custom state changes | subclass `Effect` |
+| a fight, batch or other bounded activity | an `Instance` type in `System.instances`, opened with `ctx.open_instance` |
+| NPC or auto-play decisions | a `Controller` on an instance seat |
 | extra routes | `create_app(extend=fn(router, world))` |
 
 ## Versioning and releases

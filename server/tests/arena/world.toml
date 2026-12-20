@@ -1,0 +1,38 @@
+# Instance test world (genre-neutral): a yard, a forge, a field with wolves.
+
+[settings.world]
+start = "yard"
+containers = ["bag"]
+
+[settings.explore]
+container = "bag"
+
+[locations.yard]
+name = "Yard"
+exits = ["forge", "field"]
+tags = { safe = true }
+
+[locations.forge]
+name = "Forge"
+exits = ["yard"]
+tags = { safe = true, station = "forge" }
+
+[locations.field]
+name = "Field"
+exits = ["yard"]
+tags = { explore = "field" }
+
+[explore_tables.field]
+entries = [{ weight = 1, kind = "event", event = "encounter", data = { foe = "wolf" } }]
+
+[items.ore]
+name = "Ore"
+
+[items.coal]
+name = "Coal"
+
+[items.blade]
+name = "Blade"
+
+[items.slag]
+name = "Slag"

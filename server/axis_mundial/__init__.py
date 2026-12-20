@@ -12,13 +12,15 @@ Public surface (semver applies to these modules):
     axis_mundial.effects    Effect and the built-in effects
     axis_mundial.events     Event
     axis_mundial.context    Context
+    axis_mundial.instance   Instance, Controller, Member, OpenInstance
     axis_mundial.content    Content, load_content
     axis_mundial.core       LocationDef, ItemDef, WorldSettings, Cooldowns
     axis_mundial.store      Store, SqliteStore
     axis_mundial.app        create_app
     axis_mundial.typegen    generate (and `python -m axis_mundial.typegen`)
-    axis_mundial.testing    FakeClock, make_world, Player
-    axis_mundial.kits.*     explore, loot, haul
+    axis_mundial.testing    FakeClock, make_world, run_for, Player
+    axis_mundial.migrate    migrate_legacy, legacy_records
+    axis_mundial.kits.*     explore, loot, haul, flow, heatcraft
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

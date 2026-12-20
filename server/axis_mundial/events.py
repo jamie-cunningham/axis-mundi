@@ -14,6 +14,8 @@ Core emits these (games add their own with the `Emit` effect):
 | `resource.changed` | entity | `{"resource", "change"}` |
 | `items.changed` | entity | `{"container", "item", "qty"}` |
 | `location.changed` | None | `{"component"}` |
+| `instance.opened` | each member | `{"instance", "type", "sides"}` |
+| `instance.closed` | each member | `{"instance", "type", "outcome"}` |
 """
 
 from __future__ import annotations

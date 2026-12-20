@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import effects as fx
 from .entity import Entity, Location
+from .instance import Controller, Instance, OpenInstance
 from .schema import Component
 
 if TYPE_CHECKING:
@@ -81,6 +82,10 @@ class Context:
         where = location_id or (self.actor.location if self.actor else "")
         return [self.entity(i) for i in self.world.present(where)]
 
+    def instance(self, e: Entity | str) -> Instance | None:
+        """The open instance an entity is in, if any."""
+        return self.world.instance_of(_id(e))
+
     def max(self, e: Entity | str, resource: str) -> float:
         """A resource's current maximum for an entity."""
         return self.world.resource_max(self.entity(e), resource)
@@ -148,3 +153,14 @@ class Context:
 
     def set_state(self, location_id: str, component: Component) -> fx.SetState:
         return fx.SetState(location_id, component)
+
+    def open_instance(
+        self,
+        type: str,
+        sides: dict[str, list[str]],
+        *,
+        controllers: dict[str, Controller] | None = None,
+        **params: Any,
+    ) -> OpenInstance:
+        """Open an instance (see `axis_mundial.instance`)."""
+        return OpenInstance(type, sides, params, controllers)

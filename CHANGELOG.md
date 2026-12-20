@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.3.0
+
+**Instances, Flow combat and heatcraft.** Additive for 0.2.0 games except
+where noted; xianxia-game moves onto this release.
+
+- **New:** instances (`axis_mundial.instance`): bounded activities with their
+  own state and clock. `ctx.open_instance(type, sides, **params)` opens one;
+  members' commands run in memory (`Instance.act`), fixed-clock types get
+  `step()`; `close()` applies the result in one unit of work. Seats and
+  `Controller`s make NPCs, auto-play and PvP one code path. Members are
+  locked to the instance's commands plus chat; idle instances are abandoned;
+  a restart abandons open instances and calls `recover()` to refund.
+- **New:** events `instance.opened` and `instance.closed`; `World.tick_instances`
+  (the app runs it every 50 ms); `World.instance_of`, `World.instance_view`;
+  `System.instances`; `testing.run_for` and `Player.instance` / `updates`.
+- **New:** protocol: the view gains `instance` (null outside one), and members
+  get `{"type": "instance", ...}` messages. While in an instance, the view's
+  `affordances` hold only the world actions it allows. `PROTOCOL` stays 2.
+- **New kit:** Flow combat (`axis_mundial.kits.flow`), ported from 0.1.0's
+  gcd mode onto instances: `[techniques.*]`, `[statuses.*]`, `[foes.*]`,
+  `[settings.flow]`, the `Kit` component, `FlowBrain`, `flow.ended`, and a
+  configurable defeat event. Range bands are data.
+- **New kit:** heatcraft (`axis_mundial.kits.heatcraft`): the heat-band
+  crafting minigame as an event-driven instance, `[recipes.*]`,
+  `[settings.heatcraft]`, `heatcraft.finished`.
+- **New:** `axis_mundial.migrate.migrate_legacy` imports 0.1 character saves
+  (same ids and tokens) with a `convert` hook for the game's own fields.
+- **New (client):** `InstanceView`, `InstanceMessage` and `InstanceEvent`
+  types; `axis-mundial/kits/flow` and `axis-mundial/kits/heatcraft`.
+
+### Migration from 0.2.0
+
+Nothing breaks for systems. A client that switches on `View` keys should
+expect `instance`. From 0.1.0: use the Flow and heatcraft kits (renames below)
+and import saves with `migrate_legacy`.
+
+| 0.1.0 | 0.3.0 |
+|---|---|
+| `[actions.*]` in `combat.toml` | `[techniques.*]` |
+| `[statuses.*] forced_pass`, `duration` | `stun`; `duration` (beats) is gone |
+| `[gcd]` and `[combat]` | `[settings.flow]` (`tick_seconds`, `default_recovery`, `buffer_seconds`, `energy_regen`, `damage_scale`, `start_range`, `start_energy_fraction`, `starting_kit`) |
+| `[auto_fill.gcd]` | `[settings.flow] auto_fill` |
+| actions' `posture`, `windup` | removed (beat mode) |
+| enemies in `world.toml` | `[foes.*]` (`hp` -> `health`; `loot` goes in your own handler of `flow.ended`) |
+| `kind in ("guard", "evade")` opens a defense | any technique with `defense` and `active` |
+| `[crafting]`, `[recipes.*]` | `[settings.heatcraft]` (`raise` -> `raise_by`, `lower` -> `lower_by` as a positive number, `station` is a location tag), `[recipes.*]` |
+| `Character.kit` | the `Kit` component |
+| `Character.mastery` | your own component; feed it from `flow.ended` `uses`, return `damage_mult` from `Flow.fighter` |
+
 ## 0.2.0
 
 **Breaking: a new core.** The engine is now machinery only: the genre's nouns

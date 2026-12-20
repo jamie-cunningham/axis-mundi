@@ -45,9 +45,29 @@ Games add routes with `create_app(extend=fn(router, world))`.
     { "action": "go", "label": "Field", "target": "field", "args": {},
       "group": "travel", "icon": "", "enabled": true, "reason": "" }
   ],
+  "instance": null,
   "systems": { "training": { "level": 1, "xp": 0 } }
 }
 ```
+
+While the viewer is in an [instance](../concepts/instances.md), `affordances`
+holds only the world actions it allows (chat), and `instance` is:
+
+```jsonc
+{
+  "id": "flow-12", "kind": "flow",
+  "view": { /* the instance type's view for this viewer */ },
+  "affordances": [
+    { "action": "use", "label": "Strike", "target": null,
+      "args": { "technique": "strike" }, "group": "offense", "icon": "",
+      "enabled": true, "reason": "" }
+  ],
+  "outcome": null
+}
+```
+
+Send an instance affordance like any other (`act` with its `action`, `target`
+and `args`).
 
 ## WebSocket `/ws?token=`
 
@@ -65,8 +85,13 @@ Games add routes with `create_app(extend=fn(router, world))`.
 |---|---|---|
 | `view` | `view` | on connect, and after anything that changed it |
 | `message` | `id`, `at`, `kind`, `name`?, `text`, `location`?, `to`? | `kind`: `chat`, `whisper`, `ambient`, `notice` |
+| `instance` | `id`, `at`, `kind`, `events`, `view`, `affordances`, `outcome`, `closed` | after every change inside the viewer's instance; the last has `closed: true` |
 | `result` | `id`, `ok`, `error`?, `reply` | the answer to an `act` or `text` |
 | `pong` | | |
+
+Instance `events` are the type's own (`{"type", "tick", ...}`); a fight sends
+them every tick. A player who reconnects mid-fight gets the instance in the
+view and keeps receiving `instance` messages.
 
 The first connection of a character emits `entity.connected`; closing the last
 one emits `entity.disconnected` (a game can start an idle activity there).

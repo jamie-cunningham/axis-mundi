@@ -16,10 +16,12 @@ WebSocket `/ws?token=`
                        {"type": "ping"}
     server -> client   {"type": "view", "view"}      after anything that changed it
                        {"type": "message", ...}      chat, whispers, ambient, notices
+                       {"type": "instance", ...}     an instance's events and view
                        {"type": "result", "id", "ok", "error"?, "reply"}
                        {"type": "pong"}
 
-The app also runs `World.tick` every `[settings.world] tick_seconds`, and
+The app also runs `World.tick` every `[settings.world] tick_seconds` and
+`World.tick_instances` every 50 ms, and
 serves a built client from `static_dir` if given (SPA fallback `200.html`).
 A game can add routes with `extend(router, world)`.
 """
@@ -43,6 +45,8 @@ from . import __version__
 from .entity import Entity
 from .system import Refuse
 from .world import PROTOCOL, Commit, Result, World
+
+INSTANCE_POLL = 0.05  # seconds between instance clock checks
 
 
 class RegisterBody(BaseModel):
@@ -129,7 +133,8 @@ def create_app(
         title: OpenAPI title.
         static_dir: a built client to serve (adapter-static output).
         extend: `fn(router, world)` to add the game's own routes.
-        tick: run `World.tick` in the background (off in some tests).
+        tick: run `World.tick` and `World.tick_instances` in the background
+            (off in some tests).
     """
     state: dict[str, Any] = {}
 
@@ -146,9 +151,13 @@ def create_app(
         if tick:
 
             async def loop() -> None:
+                last = w.clock()
                 while True:
-                    await asyncio.sleep(w.settings.tick_seconds)
-                    w.tick()
+                    await asyncio.sleep(INSTANCE_POLL)
+                    w.tick_instances()
+                    if w.clock() - last >= w.settings.tick_seconds:
+                        last = w.clock()
+                        w.tick()
 
             task = asyncio.create_task(loop())
         yield

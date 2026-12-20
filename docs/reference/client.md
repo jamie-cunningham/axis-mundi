@@ -22,9 +22,22 @@ for when each is sent. A game's own shapes come from
 | `Scene`, `Exit`, `PresentEntity` | the location and who is there |
 | `Affordance` | one thing the viewer can do |
 | `ChatMessage` | chat, whisper, ambient and notice lines |
+| `InstanceView<V>`, `InstanceMessage<V, E>`, `InstanceEvent` | the viewer's instance and its updates |
 | `ContentView<S>`, `Health`, `Registered<S>`, `ActResult<S>` | REST responses |
 | `ClientMessage`, `ServerMessage<S>` | WebSocket messages |
 | `actFor(affordance, id?)` | the `act` message for a button press |
+
+## `axis-mundial/kits/flow`
+
+Types for the Flow kit's fight instance (`kind: "flow"`): `FlowView`,
+`FlowFighter`, `FlowCast`, `FlowEvent`; `isFlow(instance)` narrows an
+`InstanceView`, and `castProgress(cast)` gives a cast bar's 0..1 fill.
+
+## `axis-mundial/kits/heatcraft`
+
+Types for the heatcraft batch (`kind: "heatcraft"`): `HeatcraftView`,
+`HeatTurn`, `HeatMove`; `isHeatcraft(instance)`, and
+`preview(view, raiseBy, lowerBy)` gives where the heat lands for each move.
 
 ## `axis-mundial/scene`
 

@@ -24,6 +24,8 @@ where noted; xianxia-game moves onto this release.
   gcd mode onto instances: `[techniques.*]`, `[statuses.*]`, `[foes.*]`,
   `[settings.flow]`, the `Kit` component, `FlowBrain`, `flow.ended`, and a
   configurable defeat event. Range bands are data.
+  The viewer's `systems.flow` view is `{kit, auto}`; `/api/content` lists
+  each technique's timing, damage, reach and movement for clients.
 - **New kit:** heatcraft (`axis_mundial.kits.heatcraft`): the heat-band
   crafting minigame as an event-driven instance, `[recipes.*]`,
   `[settings.heatcraft]`, `heatcraft.finished`.

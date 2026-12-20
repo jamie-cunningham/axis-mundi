@@ -129,6 +129,11 @@ per-technique damage from mastery), subclass `Flow` and override
 `fighter(ctx, entity, side)`. `Kit` is the component holding the techniques an
 entity knows.
 
+Outside a fight, the viewer's `systems.flow` view is `{"kit": [...], "auto":
+bool}`, and `/api/content` lists every technique (name, desc, category, kind,
+cost, cooldown, cast, recovery, damage, reach, move, airborne,
+uninterruptible, tell) and status under `systems.flow`.
+
 ## Heatcraft (`axis_mundial.kits.heatcraft`)
 
 A push-your-luck crafting minigame as an event-driven instance of type

@@ -47,6 +47,40 @@ export interface FlowView {
 	result: 'won' | 'lost' | 'fled' | 'escaped' | null;
 }
 
+/** `view.systems.flow`: the viewer's kit outside a fight. */
+export interface FlowSystemView {
+	kit: string[];
+	auto: boolean;
+}
+
+/** One technique in `content.systems.flow.techniques`. */
+export interface FlowTechnique {
+	name: string;
+	desc: string;
+	icon: string;
+	category: string;
+	kind: string;
+	cost: number;
+	cooldown: number;
+	cast: number;
+	recovery: number | null;
+	damage: number;
+	reach: string[] | null;
+	move: string | null;
+	airborne: boolean;
+	uninterruptible: boolean;
+	tell: string;
+}
+
+/** `content.systems.flow`. */
+export interface FlowContent {
+	ranges: string[];
+	energy: string;
+	health: string;
+	techniques: Record<string, FlowTechnique>;
+	statuses: Record<string, { name: string; desc: string }>;
+}
+
 /** `side` is "me", "foe" or null (range changes). */
 export interface FlowEvent extends InstanceEvent {
 	type:

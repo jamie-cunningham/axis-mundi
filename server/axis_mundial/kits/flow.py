@@ -812,6 +812,16 @@ class Flow(System):
             return [ctx.attach(ctx.actor, Kit(techniques=list(cfg.starting_kit)))]
         return None
 
+    def view(self, ctx: Context) -> dict | None:
+        """The viewer's kit (techniques known) and auto-play preference."""
+        me = ctx.actor
+        if me is None:
+            return None
+        kit = me.get(Kit)
+        known = self.world.content.all("techniques")
+        techniques = kit.techniques if kit else self.config.starting_kit
+        return {"kit": [t for t in techniques if t in known], "auto": bool(kit and kit.auto)}
+
     def content_view(self) -> dict:
         cfg: FlowSettings = self.config
         techs = self.world.content.all("techniques")
@@ -829,6 +839,12 @@ class Flow(System):
                     "cost": t.cost,
                     "cooldown": t.cooldown,
                     "cast": t.cast,
+                    "recovery": t.recovery,
+                    "damage": t.damage,
+                    "reach": t.reach,
+                    "move": t.move,
+                    "airborne": t.airborne,
+                    "uninterruptible": t.uninterruptible,
                     "tell": t.tell,
                 }
                 for tid, t in techs.items()

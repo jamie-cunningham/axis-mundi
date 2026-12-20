@@ -2,7 +2,7 @@
 // Start a batch with the "craft" action (args.ingredients); tend it with the
 // instance's "tend" affordances (args.move = "raise" | "hold" | "lower").
 
-import type { InstanceView } from '../protocol.ts';
+import type { Bag, InstanceView } from '../protocol.ts';
 
 export type HeatMove = 'raise' | 'hold' | 'lower';
 
@@ -22,6 +22,16 @@ export interface HeatcraftView {
 	good: number;
 	drift: number; // the drift the next turn applies
 	history: HeatTurn[];
+}
+
+/** `content.systems.heatcraft`. Recipes hide their band and steps. */
+export interface HeatcraftContent {
+	station: string;
+	raise: number;
+	lower: number;
+	drift: [number, number];
+	start_heat: number;
+	recipes: Record<string, { ingredients: Bag; output: string; station: unknown }>;
 }
 
 export function isHeatcraft(i: InstanceView | null | undefined): i is InstanceView<HeatcraftView> {

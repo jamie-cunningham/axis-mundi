@@ -36,6 +36,13 @@ def test_new_characters_get_the_starting_kit(ada):
     assert ada.entity.get(Kit).techniques[0] == "strike"
 
 
+def test_view_and_content_show_the_kit(world, ada):
+    v = ada.view()["systems"]["flow"]
+    assert v["kit"][0] == "strike" and v["auto"] is False
+    strike = world.content_view()["systems"]["flow"]["techniques"]["strike"]
+    assert strike["damage"] > 0 and "reach" in strike
+
+
 def test_encounter_event_opens_a_fight(world, ada):
     ada.act("go", "field")
     assert ada.act("explore").ok

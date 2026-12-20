@@ -1,12 +1,32 @@
-// Data-driven portrait scenes: types, a scene library, and drawing helpers.
-// A game keeps its scenes in a JSON file (keys starting with "_" are notes)
-// and its own prop art in a component it passes to <SceneArt>.
+// Data-driven scenes: types and a scene library. A game keeps its scenes in a
+// JSON file (keys starting with "_" are notes). <SceneLayers> draws a scene's
+// layers back to front (built-in "gradient" and "disc", plus layer types the
+// game registers), then the game's props; <Hotspots> places its tappable spots.
 
-export interface Ridge {
+/** One layer of a scene. `type` picks the drawing: a built-in or a game's. */
+export interface Layer {
+	type: string;
+	[field: string]: unknown;
+}
+
+/** Built-in: a vertical gradient band from `y` down `h` units (default: all). */
+export interface GradientLayer extends Layer {
+	type: 'gradient';
+	from: string;
+	to: string;
+	y?: number;
+	h?: number;
+	o?: number;
+}
+
+/** Built-in: a filled circle (a sun, a moon, a glow). */
+export interface DiscLayer extends Layer {
+	type: 'disc';
+	x: number;
+	y: number;
+	r: number;
 	color: string;
-	base: number;
-	amp: number;
-	seed: number;
+	o?: number;
 }
 
 /** A named piece (pine, gate, ...) or a raw shape (poly, rect, ellipse, path). */
@@ -32,22 +52,25 @@ export interface Prop {
 	sw?: number;
 }
 
+/** A tappable spot, x/y in % of the art box. With `action` (and `target`) it
+ * shows while you have that affordance; with `command` it runs typed text. */
 export interface Hotspot {
 	label: string;
 	icon?: string;
 	x: number;
 	y: number;
-	command: string;
+	action?: string;
+	target?: string | null;
+	command?: string;
 }
 
 export interface SceneDef {
-	sky: string[];
-	sun?: { x: number; y: number; r: number; color: string };
-	ridges: Ridge[];
-	horizon?: number;
-	ground?: string[];
+	width?: number; // viewBox width, default 60 (portrait)
+	height?: number; // viewBox height, default 100
+	layers: Layer[];
 	props: Prop[];
 	hotspots: Hotspot[];
+	[field: string]: unknown; // a game's own scene keys
 }
 
 export interface SceneLibrary {
@@ -64,19 +87,4 @@ export function sceneLibrary(data: Record<string, unknown>): SceneLibrary {
 		ids: () => Object.keys(all),
 		get: (zone) => all[zone]
 	};
-}
-
-/** Deterministic wavy ridge line, so each scene always looks the same. */
-export function ridgePath(r: Ridge, width = 100) {
-	let seed = r.seed;
-	const rand = () => {
-		seed = (seed * 9301 + 49297) % 233280;
-		return seed / 233280;
-	};
-	let d = `M0,60 L0,${r.base}`;
-	for (let x = 0; x <= width; x += 5) {
-		const y = r.base - Math.sin(x / 9 + r.seed) * r.amp * 0.6 - rand() * r.amp;
-		d += ` L${x},${y.toFixed(1)}`;
-	}
-	return d + ` L${width},60 Z`;
 }

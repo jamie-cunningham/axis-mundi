@@ -4,9 +4,67 @@
 npm install axis-mundial
 ```
 
-Peer dependency: `svelte@^5`. The package ships TypeScript and `.svelte`
+Peer dependency: `svelte@^5.16`. The package ships TypeScript and `.svelte`
 source, compiled by your Vite or SvelteKit build. Every module is also
-re-exported from the package root (`import { sceneLibrary, SceneArt } from 'axis-mundial'`).
+re-exported from the package root (`import { Client, SceneLayers } from 'axis-mundial'`).
+
+## `axis-mundial/runtime` { #runtime }
+
+```ts
+new Client<S>(options?: {
+  base?: string;            // server origin; default: this page
+  tokenKey?: string;        // localStorage key for the login token
+  storage?: StorageLike | null;
+  fetch?: typeof fetch;
+  socket?: (url: string) => SocketLike;
+  backfill?: number;        // journal lines shown when a saved character loads (6)
+  feedLimit?: number;       // 200
+  eventLimit?: number;      // instance events kept (60)
+  maxRetryMs?: number;      // reconnect backoff cap (10000)
+})
+```
+
+| Member | |
+|---|---|
+| `token`, `content`, `view`, `connected`, `busy` | reactive state |
+| `you`, `scene`, `present`, `affordances`, `instance` | parts of the view; `affordances` puts the instance's commands first |
+| `events: NumberedEvent[]` | the current instance's events, each with a `seq` |
+| `closed: InstanceMessage \| null` | the last instance's closing message, until `dismiss()` |
+| `feed: FeedLine[]` | `{id, kind, text, who?, to?, at}`; kinds: chat kinds, `journal`, `error`, your own |
+| `boot()`, `register(name)`, `logout()` | session |
+| `act(action, target?, args?)` | REST; adopts the returned view; refusals go to the feed |
+| `send(action, target?, args?)` | over the socket without waiting (REST while disconnected) |
+| `press(affordance, {fast?})` | a disabled one shows its reason instead |
+| `run(text)` | an affordance the text names, else the server's parser |
+| `say(text)`, `whisper(to, text)`, `refresh()` | |
+| `system(name)`, `find(action, target?)`, `itemName(id)`, `actionLabel(id)` | lookups |
+| `on(type, fn)` | `view`, `message`, `instance`, `closed`, `error`; returns an unsubscribe |
+| `push(kind, text, who?, to?)` | add a feed line |
+| `receive(msg)`, `adopt(view, backfill?)` | feed server messages in yourself (tests, other transports) |
+
+## `axis-mundial/commands`
+
+```ts
+function matchCommand(text: string, affordances: Affordance[], content: {actions} | null): Affordance | null
+function splitName(rest: string, names: string[]): { name: string; text: string } | null
+```
+
+## Components { #components }
+
+| Import | Props |
+|---|---|
+| `axis-mundial/SceneLayers.svelte` | `scene: SceneDef`, `id` (unique: gradient ids), `layers?: Record<type, Component<LayerProps>>`, `props?: Snippet<[Prop[]]>`, `defs?: Snippet`, `fit?` (`preserveAspectRatio`, default `xMidYMid slice`) |
+| `axis-mundial/Hotspots.svelte` | `client`, `hotspots: Hotspot[]`, `spot?: Snippet<[Hotspot, press, Affordance \| null]>`; place inside a positioned art box |
+| `axis-mundial/Affordances.svelte` | `client`, `items?`, `group?`, `fast?`, `button?: Snippet<[Affordance, press]>` |
+| `axis-mundial/Feed.svelte` | `lines: FeedLine[]`, `timing?`, `compact?`, `compactLines?`, `line?: Snippet<[FeedLine]>`, `toggle?: Snippet<[expanded, unseen]>` |
+| `axis-mundial/Presence.svelte` | `people: PresentEntity[]`, `mode?: 'float' \| 'list'`, `max?`, `onpick?`, `badge?: Snippet<[PresentEntity]>`, `subtitle?`, `empty?` |
+| `axis-mundial/CommandBar.svelte` | `client`, `value` (bindable), `placeholder?`, `id?`, `intercept?: (text) => boolean \| Promise<boolean>` |
+| `axis-mundial/InstanceHost.svelte` | `client`, `views?: Record<kind, Component<{client}>>`, `fallback?: Snippet` |
+| `axis-mundial/kits/FlowFight.svelte` | `client`, `onclose?` |
+| `axis-mundial/kits/Heatcraft.svelte` | `client`, `ingredients?: (item) => boolean`, `title?: Snippet`, `gauge?: Snippet<[HeatcraftView]>` |
+
+A layer component gets `LayerProps` `{layer, id, index, width, height}` and
+draws SVG: start it with `<svelte:options namespace="svg" />`.
 
 ## `axis-mundial/protocol` { #protocol }
 
@@ -42,26 +100,18 @@ Types for the heatcraft batch (`kind: "heatcraft"`): `HeatcraftView`,
 ## `axis-mundial/scene`
 
 ```ts
-interface SceneDef { sky: string[]; sun?: {x, y, r, color}; ridges: Ridge[];
-                     horizon?: number; ground?: string[]; props: Prop[]; hotspots: Hotspot[] }
-interface Ridge   { color: string; base: number; amp: number; seed: number }
+interface SceneDef { width?: number; height?: number;   // viewBox, default 60 x 100 (portrait)
+                     layers: Layer[]; props: Prop[]; hotspots: Hotspot[]; [key: string]: unknown }
+interface Layer         { type: string; [field: string]: unknown }
+interface GradientLayer { type: 'gradient'; from: string; to: string; y?: number; h?: number; o?: number }
+interface DiscLayer     { type: 'disc'; x: number; y: number; r: number; color: string; o?: number }
 interface Prop    { type: string; x?, y?, s?, flip?, glow?, o?, /* raw shapes: */ points?, d?, w?, h?, cx?, cy?, rx?, ry?, fill?, stroke?, sw? }
-interface Hotspot { label: string; icon?: string; x: number; y: number; command: string }
+interface Hotspot { label: string; icon?: string; x: number; y: number;
+                    action?: string; target?: string | null;   // shown while you have this affordance
+                    command?: string }                         // or: run as typed text
 
 function sceneLibrary(data: Record<string, unknown>): { ids(): string[]; get(zone: string): SceneDef | undefined }
-function ridgePath(r: Ridge, width = 100): string   // deterministic SVG path
 ```
-
-## `axis-mundial/SceneArt.svelte`
-
-| Prop | Type | |
-|---|---|---|
-| `scene` | `SceneDef` | what to draw |
-| `id` | `string` | unique per instance (gradient ids) |
-| `props` | `Snippet<[Prop[]]>` | your prop art, given the scene's props |
-| `defs` | `Snippet` | extra SVG `<defs>` your props use |
-
-Renders an `<svg viewBox="0 0 60 100">` that fills its container (`slice`).
 
 ## `axis-mundial/Sheet.svelte`
 

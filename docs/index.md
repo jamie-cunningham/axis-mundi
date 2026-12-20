@@ -28,7 +28,7 @@ optional **kits** it borrows.
 | Server (`pip install axis-mundial`) | Client (`npm install axis-mundial`) |
 |---|---|
 | `World`: systems, content, entities, locations, the action pipeline | Wire types for the view, affordances and messages |
-| Components, definitions and settings as Pydantic models, validated at boot | Scene library and the `<SceneArt>` renderer |
+| Components, definitions and settings as Pydantic models, validated at boot | Client runtime (connection, store, feed, commands), layer scene renderer, default kit views |
 | Resources with clamping and offline regen; containers and item transfers | `<Sheet>` bottom panel, feed timing, idle watcher |
 | Events, scheduled jobs, world ticks, catch-up for idle time | Placeholder avatar helpers |
 | Room chat, whispers, presence | |

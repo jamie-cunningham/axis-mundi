@@ -1,6 +1,6 @@
 {
 	"name": "axis-mundial",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "Client half of axis-mundial: wire protocol types, scene renderer and UI pieces (Svelte 5). The server half is the Python package in server/.",
 	"license": "MIT",
 	"repository": {
@@ -21,7 +21,8 @@
 	"type": "module",
 	"files": [
 		"client/src",
-		"!client/src/**/*.test.ts"
+		"!client/src/**/*.test.ts",
+		"!client/src/**/*.test.svelte"
 	],
 	"svelte": "./client/src/index.ts",
 	"exports": {
@@ -37,13 +38,47 @@
 		"./avatar": "./client/src/avatar.ts",
 		"./kits/flow": "./client/src/kits/flow.ts",
 		"./kits/heatcraft": "./client/src/kits/heatcraft.ts",
-		"./SceneArt.svelte": {
-			"types": "./client/src/components/SceneArt.svelte",
-			"svelte": "./client/src/components/SceneArt.svelte"
-		},
 		"./Sheet.svelte": {
 			"types": "./client/src/components/Sheet.svelte",
 			"svelte": "./client/src/components/Sheet.svelte"
+		},
+		"./runtime": "./client/src/runtime.svelte.ts",
+		"./commands": "./client/src/commands.ts",
+		"./SceneLayers.svelte": {
+			"types": "./client/src/components/SceneLayers.svelte",
+			"svelte": "./client/src/components/SceneLayers.svelte"
+		},
+		"./Hotspots.svelte": {
+			"types": "./client/src/components/Hotspots.svelte",
+			"svelte": "./client/src/components/Hotspots.svelte"
+		},
+		"./Affordances.svelte": {
+			"types": "./client/src/components/Affordances.svelte",
+			"svelte": "./client/src/components/Affordances.svelte"
+		},
+		"./Feed.svelte": {
+			"types": "./client/src/components/Feed.svelte",
+			"svelte": "./client/src/components/Feed.svelte"
+		},
+		"./Presence.svelte": {
+			"types": "./client/src/components/Presence.svelte",
+			"svelte": "./client/src/components/Presence.svelte"
+		},
+		"./CommandBar.svelte": {
+			"types": "./client/src/components/CommandBar.svelte",
+			"svelte": "./client/src/components/CommandBar.svelte"
+		},
+		"./InstanceHost.svelte": {
+			"types": "./client/src/components/InstanceHost.svelte",
+			"svelte": "./client/src/components/InstanceHost.svelte"
+		},
+		"./kits/FlowFight.svelte": {
+			"types": "./client/src/components/kits/FlowFight.svelte",
+			"svelte": "./client/src/components/kits/FlowFight.svelte"
+		},
+		"./kits/Heatcraft.svelte": {
+			"types": "./client/src/components/kits/Heatcraft.svelte",
+			"svelte": "./client/src/components/kits/Heatcraft.svelte"
 		}
 	},
 	"scripts": {
@@ -51,7 +86,7 @@
 		"check": "svelte-check --tsconfig ./client/tsconfig.json"
 	},
 	"peerDependencies": {
-		"svelte": "^5.0.0"
+		"svelte": "^5.16.0"
 	},
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.4.0
+
+**Client runtime.** The npm package now runs a game's client: connection,
+store, feed, commands and default views. The server and protocol are
+unchanged (still protocol 2).
+
+- **New:** `Client` (`axis-mundial/runtime`): REST + WebSocket with
+  reconnect and resume, a reactive store of the view, the current instance and
+  its events, the feed (chat once each, journal lines, errors), `act` / `send`
+  / `press` / `run`, and listeners.
+- **New:** `matchCommand` and `splitName` (`axis-mundial/commands`): typed
+  text resolves to an affordance on the client; the rest goes to the server.
+- **New components:** `SceneLayers`, `Hotspots`, `Affordances`, `Feed`,
+  `Presence`, `CommandBar`, `InstanceHost`, and default kit views
+  `kits/FlowFight` and `kits/Heatcraft`.
+- **Breaking:** scenes are layers. `SceneDef` is `{layers, props, hotspots}`
+  (`width`/`height` optional); `sky`, `sun`, `ridges`, `horizon` and `ground`
+  are gone, along with `Ridge`, `ridgePath` and `<SceneArt>`. Hotspots name
+  an `action` (+ `target`) and show only while that affordance exists;
+  `command` still works for client-side commands.
+- **Breaking:** peer dependency is now `svelte@^5.16` (class objects).
+
+Migrating scenes from 0.3:
+
+| 0.3 key | 0.4 layer |
+|---|---|
+| `sky: [a, b]` | `{type: "gradient", from: a, to: b, h: horizon + 2}` |
+| `sun: {x, y, r, color}` | `{type: "disc", x: x*0.6, y: y*0.8, r: r*0.7, color, o: 0.85}` (0.3 drew it scaled) |
+| `ridges` | a game layer type (register a component in `SceneLayers layers`) |
+| `ground: [a, b]` + `horizon` | `{type: "gradient", from: a, to: b, y: horizon}` |
+| hotspot `command: "go hall"` | `action: "go", target: "hall"` |
+
 ## 0.3.0
 
 **Instances, Flow combat and heatcraft.** Additive for 0.2.0 games except

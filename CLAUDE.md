@@ -14,41 +14,51 @@ Python server package (`server/axis_mundial`) and a Svelte 5 client package
   builds it, gets it released, and replies on the issue with the version.
 - Never edit an installed copy of the engine inside a game repo.
 
-## What belongs here
+## What belongs here: three tiers
 
-Genre-neutral systems only. A system belongs in the engine when **two games
-need it** or it has **no genre vocabulary**:
+The design is in the [core redesign proposal](https://claude.ai/artifact/Srb5XbjY4uNXd1M5EWu1zi)
+(approved by Jamie 2026-12-19; releases 0.2-0.5 follow its plan).
 
-- combat rules (gcd "Flow" and beat modes), statuses, AI controllers, ranges
-- scenes / zones, travel, exploring, encounters, loot, items, haul banking
-- heat-band crafting minigame, starting kit, technique mastery by use
-- room chat, whispers, presence, journal lines
-- persistence (`Store`), the FastAPI app factory, the WebSocket protocol
-- client: wire types, scene renderer, feed timing, idle watcher, generic UI
+- **Core** (`server/axis_mundial/*.py`): machinery with no game rule in it.
+  The genre's nouns (Entity, Component, Resource, Location, Container,
+  Definition, Clock; Instance, Controller and Group from 0.3/0.5) and verbs
+  (the action pipeline, Effect, Event, catch-up/tick, persistence, the view and
+  affordances), plus transport, typegen and the test harness.
+- **Kits** (`server/axis_mundial/kits/`): optional reusable rule systems
+  (explore, loot, haul; Flow combat and heat-band crafting in 0.3). They import
+  only public core modules, never each other; core never imports kits. Tests in
+  `test_boundaries.py` enforce this.
+- **Games**: everything else, as systems in the game's repo.
+
+A rule (how damage works, how characters grow, what death costs) never goes
+in core. A core feature must be used by both target games or be pure
+machinery. A kit only one game uses moves into that game.
 
 ## What never belongs here
 
-Anything with genre vocabulary or a single game's rules. In particular:
-**qi, cultivation, realms, minor stages, meditation, Breath Cycle, heart
-demons, breakthroughs, pills, classes, levels, mana, death regression**.
-These live in the game, through the extension points:
+Any genre vocabulary or single game's rule, in core or kits: **qi,
+cultivation, realms, minor stages, meditation, Breath Cycle, heart demons,
+breakthroughs, pills, classes, levels, mana, death regression**. No action id,
+item id, location id or player-facing sentence is hard-coded in engine code:
+ids are data, and every sentence is a text key with a default that `[text]`
+overrides. Location `tags` have no meaning to core.
 
-| Extension point | Where |
+## How games extend the engine
+
+| Need | Mechanism |
 |---|---|
-| progression provider (`stats(p)`: max hp, max energy, power, title) | `Game.stats` |
-| extra persistent fields | subclass `Character`, set `Game.character_cls` |
-| idle catch-up / regen / offline progress | `Game.tick` |
-| active play began, death rules, last connection closed | `on_active`, `on_death`, `on_offline` |
-| extra state / presence / content fields | `extra_state`, `extra_presence`, `extra_content` |
-| extra data files and checks | subclass `Content`, `load_content(cls=, extra=, validators=)` |
-| per-zone game keys | unknown zone keys land in `Zone.extra` |
-| extra routes | `create_app(extend=fn(router, deps))` |
-| item effects beyond heal / energy | override `Game.apply_item` (call super) |
-
-The combat pool is called **energy** in code and on the wire. A game names it
-for display with `[combat] energy_name` (e.g. "Qi", "Mana", "Stamina").
-No action id, item id, zone id or flavour text is hard-coded in engine code:
-all of it is data. AI reasons about action *kinds*, never posture text.
+| persistent data on entities / locations | `Component` subclasses in `System.components` |
+| content files | `Definition` subclasses in `System.definitions`, `Ref` for links |
+| tuning | a `Settings` model in `System.settings` (`[settings.<name>]`) |
+| pools (hp, qi, mana...) | `System.resources()` -> `ResourceSpec` |
+| something to do | `@action` (+ `Requires`, `@spec.check`, `@spec.affordances`) |
+| veto other actions | `@guard` |
+| react to anything | `@on(event)`; emit your own with `ctx.emit` |
+| idle / offline progress | `@catch_up`, `ResourceSpec(regen=)` |
+| world clock | `@every(seconds)`, `ctx.schedule` |
+| what the client shows | `System.view`, `presence`, `content_view`, `view_model` |
+| custom state changes | subclass `Effect` |
+| extra routes | `create_app(extend=fn(router, world))` |
 
 ## Versioning and releases
 

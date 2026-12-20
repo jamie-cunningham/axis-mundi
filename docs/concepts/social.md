@@ -1,23 +1,17 @@
 # Social layer
 
-Everything social is scoped to the scene a player is standing in. There is no
-world chat.
+Core's `social` system scopes everything to a location. There is no world chat.
 
-- **Room chat**: heard by everyone online in the same zone. Each zone keeps the
-  last 40 lines, replayed (`chat_history`) when you arrive or reconnect.
-- **Whispers**: private, and room-scale: the listener must be in the same zone.
-  The sender gets a copy.
-- **Presence**: each player is sent the list of people in their zone, plus an
-  online total. Entries carry `name`, `zone`, `where`, `title`, `fighting`, and
-  whatever `extra_presence` adds (xianxia-game adds `meditating`).
-- **Ambient lines**: "X arrives." / "X leaves." / "X fades from view." for the
-  zone, not stored.
-- **System lines**: `game.hub.say(zone, "Heaven and Earth", text, system=True)`
-  for announcements to a scene.
+- **Room chat**: the `say` action (or any typed text that isn't a command).
+  Everyone online in the location hears it; the last `[settings.world]
+  chat_history` lines are in the view's `scene.chat`.
+- **Whispers**: `whisper` (`w Bo meet me at the gate`). The listener must be in
+  the same location. Sender and listener both get the line.
+- **Ambient lines**: "Ada arrives.", "Ada leaves.", "Ada fades from view." for
+  connections and moves, sent to the location (not to the one moving).
+- **Presence**: the view's `scene.present` lists NPCs and online players in the
+  location. Systems add fields with `System.presence`.
 
-The [`Hub`][axis_mundial.hub.Hub] learns where players are from
-`Game.presence` and notices moves on its own (`refresh()`, which the app calls
-after actions), so game rules never have to tell it. Combat events go only to
-the fighter's own connections.
-
-Message shapes are in the [protocol reference](../reference/protocol.md#chat).
+Chat lines are `{"type": "message", "kind": "chat" | "whisper" | "ambient" | "notice", ...}`
+messages on the WebSocket. Every text is a key you can override in `[text]`
+(`social.arrives`, `chat.nobody`, ...).

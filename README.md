@@ -1,9 +1,10 @@
 # axis-mundial
 
-A genre-neutral engine for **scene-based multiplayer RPGs**: illustrated
-portrait scenes instead of a 3D world, a shared map of scene nodes, real-time
-one-press combat, crafting, items, room chat and presence. Games build on a
-published release and add their own progression and rules.
+The machinery for **persistent, scene-based, multiplayer RPGs**: a shared
+map of scenes, entities with game-defined data, one action pipeline, events,
+time, persistence, chat, and a protocol any client can render. Core knows the
+genre's nouns and verbs and none of a game's rules: games are lists of
+systems, and reusable rule systems ship as optional kits.
 
 - `server/` — Python 3.12+ package `axis_mundial` (FastAPI + SQLite)
 - `client/` — Svelte 5 package `axis-mundial` (published from the root `package.json`)
@@ -20,7 +21,7 @@ pip install axis-mundial        # server (Python 3.12+)
 npm install axis-mundial        # client (Svelte 5)
 ```
 
-Games pin exact versions (`axis-mundial==0.1.0`, `"axis-mundial": "0.1.0"`) and
+Games pin exact versions (`axis-mundial==0.2.0`, `"axis-mundial": "0.2.0"`) and
 upgrade deliberately. Start with the
 [quickstart](https://jamie-cunningham.github.io/axis-mundial/quickstart/), which
 is also in [`examples/quickstart`](examples/quickstart).

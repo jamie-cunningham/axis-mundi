@@ -1,233 +1,258 @@
-"""FastAPI app factory: REST for loop actions, one WebSocket for real time.
+"""FastAPI app factory: a few REST routes and one WebSocket.
 
-REST   /api/...   register, state, travel, explore, use, auto_fill, combat_mode,
-                  craft/start, craft/tend, content. Authenticated with
-                  `Authorization: Bearer <token>`.
-WS     /ws?token= room chat, whispers, presence, and combat (`use` = one press).
-                  When a character's last connection closes, `Game.on_offline`
-                  runs (e.g. settle into an idle activity).
-Static /          the built client, if `static_dir` exists (SPA fallback 200.html).
+REST (authenticated with `Authorization: Bearer <token>`)
 
-A game adds its own routes with `extend(router, deps)`:
+    GET  /api/health     {"ok", "version", "protocol"}
+    GET  /api/content    static labels (`World.content_view`)
+    POST /api/register   {"name"} -> {"token", "id", "view"}
+    GET  /api/view       the caller's view
+    POST /api/act        {"action", "target"?, "args"?} or {"text"} ->
+                         {"ok", "error"?, "reply", "view"}; refusals are 400
 
-    def extend(router: APIRouter, deps: Deps) -> None:
-        @router.post("/api/train")
-        def train(p=Depends(deps.player), game=Depends(deps.game)):
-            return game.train(p)
+WebSocket `/ws?token=`
+
+    client -> server   {"type": "act", "action", "target"?, "args"?, "id"?}
+                       {"type": "text", "text", "id"?}
+                       {"type": "ping"}
+    server -> client   {"type": "view", "view"}      after anything that changed it
+                       {"type": "message", ...}      chat, whispers, ambient, notices
+                       {"type": "result", "id", "ok", "error"?, "reply"}
+                       {"type": "pong"}
+
+The app also runs `World.tick` every `[settings.world] tick_seconds`, and
+serves a built client from `static_dir` if given (SPA fallback `200.html`).
+A game can add routes with `extend(router, world)`.
 """
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 from collections.abc import Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
-from fastapi import (
-    APIRouter,
-    Depends,
-    FastAPI,
-    Header,
-    HTTPException,
-    WebSocket,
-    WebSocketDisconnect,
-)
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, WebSocket
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.websockets import WebSocketDisconnect
 
-from .character import Character
-from .game import Game, GameError
+from . import __version__
+from .entity import Entity
+from .system import Refuse
+from .world import PROTOCOL, Commit, Result, World
 
 
-# ----- request bodies (module level so FastAPI can resolve the annotations) ---
 class RegisterBody(BaseModel):
     name: str
 
 
-class ToggleBody(BaseModel):
-    on: bool
+class ActBody(BaseModel):
+    action: str | None = None
+    target: str | None = None
+    args: dict[str, Any] | None = None
+    text: str | None = None
 
 
-class TravelBody(BaseModel):
-    to: str
+class Connections:
+    """Open WebSockets per player, and pushing fresh views after commits."""
+
+    def __init__(self, world: World):
+        self.world = world
+        self.sockets: dict[str, set[WebSocket]] = {}
+        self._dirty: set[str] = set()
+        self._outbox: list[tuple[list[str], dict]] = []
+        self._flushing = False
+        world.listen(self.on_commit)
+
+    def on_commit(self, c: Commit) -> None:
+        for m in c.messages:
+            self._outbox.append((m["to"], m["payload"]))
+        for pid in self.sockets:
+            try:
+                e = self.world.get(pid)
+            except KeyError:
+                continue
+            if pid in c.entities or e.location in c.locations:
+                self._dirty.add(pid)
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        if not self._flushing:
+            self._flushing = True
+            loop.call_soon(lambda: asyncio.ensure_future(self.flush()))
+
+    async def flush(self) -> None:
+        try:
+            while self._outbox or self._dirty:
+                outbox, self._outbox = self._outbox, []
+                for to, payload in outbox:
+                    for pid in to:
+                        await self.send(pid, payload)
+                dirty, self._dirty = self._dirty, set()
+                for pid in dirty:
+                    if pid in self.sockets:
+                        await self.send(pid, {"type": "view", "view": self.world.view(pid)})
+        finally:
+            self._flushing = False
+
+    async def send(self, pid: str, msg: dict) -> None:
+        for ws in list(self.sockets.get(pid, ())):
+            try:
+                await ws.send_json(msg)
+            except (WebSocketDisconnect, RuntimeError):
+                continue  # a dead socket; its own handler cleans up
 
 
-class ItemBody(BaseModel):
-    item: str
-
-
-class CraftStartBody(BaseModel):
-    ingredients: dict[str, int]
-
-
-class CraftTendBody(BaseModel):
-    move: str
-
-
-class ModeBody(BaseModel):
-    mode: str
-
-
-@dataclass(frozen=True)
-class Deps:
-    """FastAPI dependencies a game's own routes can use."""
-
-    game: Callable[..., Game]
-    player: Callable[..., Character]
+def _result(r: Result) -> dict:
+    out: dict[str, Any] = {"ok": r.ok, "reply": r.reply}
+    if r.error is not None:
+        out["error"] = r.error
+    return out
 
 
 def create_app(
-    make_game: Callable[[], Game] | None = None,
+    world: World | Callable[[], World],
     *,
-    game: Game | None = None,
     title: str = "Game",
     static_dir: Path | None = None,
-    extend: Callable[[APIRouter, Deps], None] | None = None,
+    extend: Callable[[APIRouter, World], None] | None = None,
+    tick: bool = True,
 ) -> FastAPI:
-    """Build the app. Pass `game` (tests) or `make_game` (created at startup)."""
+    """Build the app for a world (or a factory called at startup).
+
+    Args:
+        world: the `World`, or a zero-argument function that builds it.
+        title: OpenAPI title.
+        static_dir: a built client to serve (adapter-static output).
+        extend: `fn(router, world)` to add the game's own routes.
+        tick: run `World.tick` in the background (off in some tests).
+    """
+    state: dict[str, Any] = {}
+
+    def get_world() -> World:
+        if "world" not in state:
+            state["world"] = world() if callable(world) and not isinstance(world, World) else world
+            state["conns"] = Connections(state["world"])
+        return state["world"]
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if not hasattr(app.state, "game"):
-            if make_game is None:
-                raise RuntimeError("create_app needs game= or make_game=")
-            app.state.game = make_game()
+        w = get_world()
+        task = None
+        if tick:
+
+            async def loop() -> None:
+                while True:
+                    await asyncio.sleep(w.settings.tick_seconds)
+                    w.tick()
+
+            task = asyncio.create_task(loop())
         yield
+        if task:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
     app = FastAPI(title=title, lifespan=lifespan)
-    if game is not None:
-        app.state.game = game
 
-    def get_game() -> Game:
-        return app.state.game
-
-    def current_player(
-        authorization: str = Header(default=""), game: Game = Depends(get_game)
-    ) -> Character:
+    def player(authorization: str = Header(default="")) -> Entity:
         token = authorization.removeprefix("Bearer ").strip()
-        p = game.by_token(token) if token else None
-        if not p:
+        e = get_world().by_token(token) if token else None
+        if e is None:
             raise HTTPException(401, "Unknown or missing token.")
-        return p
-
-    deps = Deps(game=get_game, player=current_player)
-
-    @app.exception_handler(GameError)
-    async def game_error(_, exc: GameError):
-        return JSONResponse({"detail": str(exc)}, status_code=400)
+        return e
 
     r = APIRouter()
 
     @r.get("/api/health")
     def health():
-        return {"ok": True}
+        return {"ok": True, "version": __version__, "protocol": PROTOCOL}
 
     @r.get("/api/content")
-    def content(game: Game = Depends(get_game)):
-        return game.content_view()
+    def content():
+        return get_world().content_view()
 
     @r.post("/api/register")
-    async def register(body: RegisterBody, game: Game = Depends(get_game)):
-        p = game.register(body.name)
-        await game.hub.broadcast_presence()
-        return {"token": p.token, "state": game.state(p)}
+    def register(body: RegisterBody):
+        w = get_world()
+        try:
+            e = w.create_character(body.name)
+        except Refuse as exc:
+            raise HTTPException(400, w.text(exc.key, **exc.values)) from exc
+        return {"token": e.token, "id": e.id, "view": w.view(e.id)}
 
-    @r.get("/api/state")
-    def state(p: Character = Depends(current_player), game: Game = Depends(get_game)):
-        return game.state(p)
+    @r.get("/api/view")
+    def view(p: Entity = Depends(player)):
+        return get_world().view(p.id)
 
-    @r.post("/api/travel")
-    async def travel(
-        body: TravelBody, p: Character = Depends(current_player), game: Game = Depends(get_game)
-    ):
-        out = game.travel(p, body.to)
-        await game.hub.broadcast_presence()
-        return out
-
-    @r.post("/api/explore")
-    async def explore(p: Character = Depends(current_player), game: Game = Depends(get_game)):
-        out = await game.explore(p)
-        await game.hub.broadcast_presence()
-        return out
-
-    @r.post("/api/use")
-    def use(body: ItemBody, p: Character = Depends(current_player), game: Game = Depends(get_game)):
-        return game.use_item(p, body.item)
-
-    @r.post("/api/auto_fill")
-    def auto_fill(
-        body: ToggleBody, p: Character = Depends(current_player), game: Game = Depends(get_game)
-    ):
-        return game.set_auto_fill(p, body.on)
-
-    @r.post("/api/combat_mode")
-    def combat_mode(
-        body: ModeBody, p: Character = Depends(current_player), game: Game = Depends(get_game)
-    ):
-        return game.set_combat_mode(p, body.mode)
-
-    @r.post("/api/craft/start")
-    def craft_start(
-        body: CraftStartBody,
-        p: Character = Depends(current_player),
-        game: Game = Depends(get_game),
-    ):
-        return game.craft_start(p, body.ingredients)
-
-    @r.post("/api/craft/tend")
-    def craft_tend(
-        body: CraftTendBody,
-        p: Character = Depends(current_player),
-        game: Game = Depends(get_game),
-    ):
-        return game.craft_tend(p, body.move)
+    @r.post("/api/act")
+    def act(body: ActBody, p: Entity = Depends(player)):
+        w = get_world()
+        if body.text is not None:
+            res = w.submit_text(p.id, body.text)
+        elif body.action:
+            res = w.submit(p.id, body.action, body.target, body.args)
+        else:
+            raise HTTPException(400, "Send an action or text.")
+        if not res.ok:
+            raise HTTPException(400, res.error or "")
+        return _result(res) | {"view": w.view(p.id)}
 
     if extend is not None:
-        extend(r, deps)
+        extend(r, get_world())
     app.include_router(r)
 
-    # ----- websocket -------------------------------------------------------
     @app.websocket("/ws")
     async def ws(websocket: WebSocket, token: str = ""):
-        game: Game = app.state.game
-        p = game.by_token(token)
+        w = get_world()
+        conns: Connections = state["conns"]
+        e = w.by_token(token) if token else None
         await websocket.accept()
-        if not p:
+        if e is None:
             await websocket.close(code=4401)
             return
-        await game.hub.connect(p.id, websocket)
-        await websocket.send_json({"type": "state", "state": game.state(p)})
+        conns.sockets.setdefault(e.id, set()).add(websocket)
+        w.connect(e.id)
+        await websocket.send_json({"type": "view", "view": w.view(e.id)})
         try:
             while True:
                 msg = await websocket.receive_json()
-                kind = msg.get("type")
-                if kind == "chat":
-                    await game.chat(p, str(msg.get("text", "")))
-                elif kind == "whisper":
-                    await game.whisper(p, str(msg.get("to", "")), str(msg.get("text", "")))
-                elif kind in ("use", "select", "commit"):
-                    await game.combat_input(p, msg)
-                elif kind == "ping":
+                kind = msg.get("type") if isinstance(msg, dict) else None
+                if kind == "ping":
                     await websocket.send_json({"type": "pong"})
+                    continue
+                if kind == "act" and isinstance(msg.get("action"), str):
+                    args = msg.get("args") if isinstance(msg.get("args"), dict) else None
+                    target = msg.get("target") if isinstance(msg.get("target"), str) else None
+                    res = w.submit(e.id, msg["action"], target, args)
+                elif kind == "text":
+                    res = w.submit_text(e.id, str(msg.get("text", "")))
+                else:
+                    continue
+                await websocket.send_json({"type": "result", "id": msg.get("id"), **_result(res)})
         except WebSocketDisconnect:
             pass
         finally:
-            await game.hub.disconnect(p.id, websocket)
-            if not game.hub.is_online(p.id) and game.on_offline(p):
-                await game.hub.broadcast_presence()
+            socks = conns.sockets.get(e.id, set())
+            socks.discard(websocket)
+            if not socks:
+                conns.sockets.pop(e.id, None)
+            w.disconnect(e.id)
 
-    # ----- client ----------------------------------------------------------
     if static_dir is not None and Path(static_dir).is_dir():
         static = Path(static_dir)
-        app.mount("/_app", StaticFiles(directory=static / "_app"), name="assets")
+        if (static / "_app").is_dir():
+            app.mount("/_app", StaticFiles(directory=static / "_app"), name="assets")
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str):
             f = (static / path).resolve()
             if path and f.is_file() and static.resolve() in f.parents:
                 return FileResponse(f)
-            # SPA fallback page written by adapter-static.
             return FileResponse(static / "200.html")
 
     return app

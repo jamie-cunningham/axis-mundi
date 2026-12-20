@@ -1,6 +1,6 @@
 [project]
 name = "axis-mundial"
-version = "0.1.0"
+version = "0.2.0"
 description = "Genre-neutral server engine for scene-based multiplayer RPGs"
 readme = "README.md"
 license = "MIT"
@@ -15,6 +15,7 @@ classifiers = [
 ]
 dependencies = [
     "fastapi>=0.115",
+    "pydantic>=2.7",
     "uvicorn[standard]>=0.30",
 ]
 
@@ -53,4 +54,7 @@ line-length = 100
 
 [tool.ruff.lint]
 extend-select = ["B", "I", "UP"]
-ignore = ["B008"]  # FastAPI's Depends() in defaults is idiomatic
+ignore = [
+    "B008",  # FastAPI's Depends() in defaults is idiomatic
+    "RUF012",  # System.texts / definitions are plain class-level dicts by design
+]

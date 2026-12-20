@@ -71,27 +71,32 @@ nav:
   - Concepts:
       - concepts/index.md
       - Architecture: concepts/architecture.md
-      - Games and extension points: concepts/games.md
+      - Systems: concepts/systems.md
       - Content as data: concepts/content.md
-      - World and the loop: concepts/world.md
-      - Combat: concepts/combat.md
-      - Crafting: concepts/crafting.md
+      - The world: concepts/world.md
       - Social layer: concepts/social.md
-      - The client package: concepts/client.md
+      - Kits: concepts/kits.md
+      - The client: concepts/client.md
   - Reference:
       - reference/index.md
       - Data files: reference/data-files.md
       - HTTP and WebSocket protocol: reference/protocol.md
       - Client package API: reference/client.md
       - Python API:
-          - axis_mundial.game: reference/python/game.md
-          - axis_mundial.character: reference/python/character.md
+          - axis_mundial.world: reference/python/world.md
+          - axis_mundial.system: reference/python/system.md
+          - axis_mundial.schema: reference/python/schema.md
+          - axis_mundial.entity: reference/python/entity.md
+          - axis_mundial.effects: reference/python/effects.md
+          - axis_mundial.events: reference/python/events.md
+          - axis_mundial.context: reference/python/context.md
           - axis_mundial.content: reference/python/content.md
-          - axis_mundial.app: reference/python/app.md
+          - axis_mundial.core: reference/python/core.md
           - axis_mundial.store: reference/python/store.md
-          - axis_mundial.hub: reference/python/hub.md
-          - axis_mundial.crafting: reference/python/crafting.md
-          - axis_mundial.combat: reference/python/combat.md
+          - axis_mundial.app: reference/python/app.md
+          - axis_mundial.typegen: reference/python/typegen.md
+          - axis_mundial.testing: reference/python/testing.md
+          - axis_mundial.kits: reference/python/kits.md
   - Project:
       - Versioning and releases: project/releases.md
       - Requesting engine changes: project/requests.md

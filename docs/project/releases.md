@@ -17,13 +17,13 @@ Pin exact versions from the registries:
 === "Server (pyproject.toml)"
 
     ```toml
-    dependencies = ["axis-mundial==0.1.0"]
+    dependencies = ["axis-mundial==0.2.0"]
     ```
 
 === "Client (package.json)"
 
     ```json
-    "dependencies": { "axis-mundial": "0.1.0" }
+    "dependencies": { "axis-mundial": "0.2.0" }
     ```
 
 Upgrading is a deliberate change in the game: bump both pins together, read

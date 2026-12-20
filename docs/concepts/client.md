@@ -1,70 +1,42 @@
-# The client package
+# The client
+
+The server describes; the client draws. Everything a player sees comes in one
+**view**, pushed over the WebSocket whenever it changes:
+
+- `you`: name, resources (`{value, max, label}`), containers, journal.
+- `scene`: the location (name, description, art key, tags), exits, who is
+  present, recent chat.
+- `affordances`: every thing the player can do right now.
+- `systems`: each game system's own part.
+
+## Affordances
+
+An affordance is `{action, label, target, args, group, icon, enabled, reason}`.
+Buttons, scene hotspots, menus and typed commands can all be generated from the
+same list, so "anything you can tap, you can type" holds by construction.
+Pressing one sends `{"type": "act", action, target, args}` (`actFor(a)` builds
+it). Disabled ones carry the reason to show.
+
+Typed text goes to the server as `{"type": "text", "text"}`. The server
+matches a verb to an action and the rest to that action's affordances (`go
+gate`), or treats plain text as room chat.
+
+## Generated types
+
+`axis-mundial/protocol` types the core envelope. A game's own shapes
+(components, definitions, view models, action arguments) are generated from
+its Python models:
 
 ```sh
-npm install axis-mundial
+python -m axis_mundial.typegen mygame.world:SYSTEMS -o client/src/lib/game-types.ts
 ```
 
-The client package is deliberately small: the wire types, plus presentation
-pieces that know nothing about any genre. Each game writes its own client
-(state store, screens, art) on top. It ships TypeScript and Svelte 5 source,
-compiled by your Vite/SvelteKit build.
+Then narrow the view: `View<{ training: TrainingView }>`.
 
-| Import | What |
-|---|---|
-| `axis-mundial/protocol` | types for every request and message: `CoreState`, `CombatView`, `CombatEvent`, `ChatMessage`, `Presence`, `ContentView`, ... |
-| `axis-mundial/scene` | scene data types, `sceneLibrary(json)`, `ridgePath` |
-| `axis-mundial/SceneArt.svelte` | draws a portrait scene: sky, sun, parallax ridges, ground, then your props |
-| `axis-mundial/Sheet.svelte` | a bottom sheet for panels |
-| `axis-mundial/feed` | `liveLines` / `opacity`: lines that float over the scene and fade |
-| `axis-mundial/idle` | `IdleWatcher`: call back once after a quiet period |
-| `axis-mundial/avatar` | stable placeholder colour and initial per name |
+## Components
 
-## Extending the protocol types
+The npm package also ships `<SceneArt>`, `<Sheet>`, feed timing
+(`liveLines`, `opacity`), `IdleWatcher` and avatar helpers. A full client
+runtime (connection, store, default views) arrives in 0.4.0.
 
-Your server adds fields with `extra_state` and friends. Mirror them on the
-client by extending the engine's types:
-
-```ts
-import type { CoreState, Zone } from 'axis-mundial/protocol';
-
-export interface MyZone extends Zone { training?: boolean }
-export interface MyState extends CoreState {
-  location: MyZone;
-  level: number;
-  xp: number;
-}
-```
-
-## Scenes as data
-
-Scenes live in a JSON file in your client (keys starting with `_` are
-comments), one per zone id. Each has a sky gradient, optional sun, ridge
-layers, a horizon and ground, `props`, and `hotspots` (tappable labels that run
-a command):
-
-```ts
-import scenes from './data/scenes.json';
-import { sceneLibrary } from 'axis-mundial/scene';
-export const { get: sceneFor, ids: sceneIds } = sceneLibrary(scenes);
-```
-
-`<SceneArt>` draws the landscape. You supply the prop art, either your own
-placeholder library or real illustrations, as a snippet:
-
-```svelte
-<script lang="ts">
-  import SceneArt from 'axis-mundial/SceneArt.svelte';
-  import Props from './Props.svelte';
-  let { scene, id } = $props();
-</script>
-
-<SceneArt {scene} {id}>
-  {#snippet props(list)}<Props props={list} />{/snippet}
-  {#snippet defs()}<radialGradient id="glow">...</radialGradient>{/snippet}
-</SceneArt>
-```
-
-The scene's viewBox is 60×100 (portrait). Ridges are drawn in 100×60 and
-squeezed above the horizon.
-
-Full API: [Client package API](../reference/client.md).
+See the [client reference](../reference/client.md).

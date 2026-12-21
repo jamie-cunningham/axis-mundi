@@ -13,8 +13,13 @@ from pydantic import BaseModel, Field
 from . import effects as fx
 from .context import Context
 from .events import Event
+from .groups import Groups
+from .ledger import Ledgers
+from .npc import Npcs
 from .schema import Component, Definition, Ref, Settings
 from .system import Affordance, Refuse, System, action, on
+from .trade import Trade
+from .triggers import Triggers
 
 
 class LocationDef(Definition):
@@ -28,6 +33,9 @@ class LocationDef(Definition):
             `explore = "woods"`...). Core gives them no meaning; systems'
             `Requires(tags=...)` and handlers do.
         art: the client's art key for the scene (default: the location id).
+        template: a pattern for locations made at runtime (`ctx.open_location`),
+            such as a dungeon room or a camp. Runtime copies get their own
+            id and state; nobody should stand in the template itself.
     """
 
     name: str
@@ -35,6 +43,7 @@ class LocationDef(Definition):
     exits: list[Ref("locations")] = Field(default_factory=list)
     tags: dict[str, Any] = Field(default_factory=dict)
     art: str = ""
+    template: bool = False
 
 
 class ItemDef(Definition):
@@ -61,6 +70,8 @@ class WorldSettings(Settings):
         tick_seconds: how often the app runs `World.tick`.
         chat_history: chat lines kept per location.
         default_text_action: what typed text that isn't a command does.
+        place_grace: seconds an ephemeral runtime location lives before it
+            can be removed for having no player online in it.
     """
 
     start: Ref("locations")
@@ -74,6 +85,7 @@ class WorldSettings(Settings):
     tick_seconds: float = 1.0
     chat_history: int = 40
     default_text_action: str = "say"
+    place_grace: float = 30.0
 
 
 class Cooldowns(Component):
@@ -106,6 +118,13 @@ class WorldCore(System):
         "instance.busy": "Someone there is busy with something else.",
         "instance.locked": "Not now: finish what you are doing first.",
     }
+
+    def validate(self, content) -> list[str]:
+        cfg = content.settings.get("world")
+        start = content.all("locations").get(cfg.start) if cfg else None
+        if start is not None and start.template:
+            return [f"settings.world.start: {cfg.start!r} is a template location"]
+        return []
 
     @action("go", label="Go", group="travel", verbs=("go", "walk", "travel"), affordance=False)
     def go(self, ctx: Context):
@@ -221,4 +240,12 @@ class Social(System):
         ]
 
 
-CORE_SYSTEMS: tuple[type[System], ...] = (WorldCore, Social)
+CORE_SYSTEMS: tuple[type[System], ...] = (
+    WorldCore,
+    Social,
+    Npcs,
+    Groups,
+    Trade,
+    Ledgers,
+    Triggers,
+)

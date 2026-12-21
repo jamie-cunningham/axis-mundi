@@ -49,6 +49,7 @@ from .events import Event
 
 if TYPE_CHECKING:
     from .context import Context
+    from .entity import Entity
     from .system import Affordance, System
     from .world import UnitOfWork, World
 
@@ -58,10 +59,27 @@ Command = tuple[str, str | None, dict[str, Any]]
 
 
 class Controller:
-    """Chooses commands for a seat: an NPC brain, or a player's auto-play."""
+    """Chooses what an entity does: an NPC brain, or a player's auto-play.
+
+    One interface for both scales. Inside an instance, core calls `decide`
+    for the seat before every step. Out in the world, an NPC whose `Mind`
+    names a registered controller (`System.controllers = {"name": Cls}`) gets
+    `think` about every `Mind.every` seconds, and what it returns goes
+    through the same action pipeline a player's tap does. Core builds world
+    controllers as `Cls(**mind.args)`, so give a subclass keyword arguments
+    (a dataclass works) and keep per-NPC memory in components, not on the
+    object.
+    """
 
     def decide(self, inst: Instance, seat: str) -> Command | str | None:
-        """Return `(command, target, args)`, a bare command name, or None to wait."""
+        """In an instance: return `(command, target, args)`, a bare command
+        name, or None to wait."""
+        return None
+
+    def think(self, ctx: Context, entity: Entity) -> Command | str | None:
+        """In the world: return `(action, target, args)`, a bare action name,
+        or None to do nothing this time. `ctx` reads the world (no actor
+        changes happen until the action is submitted)."""
         return None
 
 

@@ -1,6 +1,6 @@
 {
 	"name": "axis-mundial",
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"description": "Client half of axis-mundial: wire protocol types, scene renderer and UI pieces (Svelte 5). The server half is the Python package in server/.",
 	"license": "MIT",
 	"repository": {
@@ -67,6 +67,14 @@
 		"./CommandBar.svelte": {
 			"types": "./client/src/components/CommandBar.svelte",
 			"svelte": "./client/src/components/CommandBar.svelte"
+		},
+		"./Groups.svelte": {
+			"types": "./client/src/components/Groups.svelte",
+			"svelte": "./client/src/components/Groups.svelte"
+		},
+		"./Trade.svelte": {
+			"types": "./client/src/components/Trade.svelte",
+			"svelte": "./client/src/components/Trade.svelte"
 		},
 		"./InstanceHost.svelte": {
 			"types": "./client/src/components/InstanceHost.svelte",

@@ -38,3 +38,10 @@
     options:
       show_root_heading: false
       heading_level: 3
+
+## shop
+
+::: axis_mundial.kits.shop
+    options:
+      show_root_heading: false
+      heading_level: 3

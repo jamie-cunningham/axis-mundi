@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.5.0
+
+**World and social.** Groups, trades, NPCs that act on the world clock,
+ledgers, runtime locations and data triggers, plus a shop kit and client
+panels. Protocol stays 2.
+
+- **New:** groups (`axis_mundial.groups`): `[group_types.*]` in data (roles,
+  size, exclusivity, who may invite / remove / promote, chat). Core actions
+  `group_create`, `group_invite`, `group_join`, `group_decline`,
+  `group_leave`, `group_kick`, `group_role`, `group_say` (typed `g <text>`);
+  effects and reads on the context (`ctx.create_group`, `join_group`,
+  `leave_group`, `set_role`, `disband`, `set_group_state`, `ctx.groups`,
+  `ctx.group`). `view.systems.groups`; group chat is `message` kind `group`.
+- **New:** trades (`axis_mundial.trade`): `trade`, `trade_offer`,
+  `trade_confirm`, `trade_cancel`; both confirm, then one atomic swap.
+  `[settings.trade]`; `view.systems.trade`; `trade.done`.
+- **New:** NPC controllers (`axis_mundial.npc`): `Controller.think(ctx, npc)`
+  next to `decide`; `System.controllers`; the `Mind` component; curated NPCs
+  from `[npcs.*]` (id `npc-<id>`, optional `respawn`); `World.controller(npc)`;
+  `World.tick` lets due NPCs act through the normal pipeline.
+- **New:** ledgers (`axis_mundial.ledger`): `[ledgers.*]` with a `total`;
+  `ctx.draw` / `release` / `shift`, `ctx.held`, `ctx.free`; a despawned
+  entity's holdings return to the pool.
+- **New:** runtime locations: `template = true` on a location;
+  `ctx.open_location(template, ...)` / `ctx.close_location(id)`; ephemeral ones
+  are swept when no player is online in them (`[settings.world] place_grace`);
+  they survive restarts. Events `location.created` / `location.removed`.
+- **New:** triggers (`axis_mundial.triggers`): `[triggers.*]` when / if / then
+  rules in data, the `Marks` component (flags and counters) and the `SetMark`
+  effect (`mark.changed`).
+- **New:** world-level state for systems: `uow.state(key)` in effects,
+  `ctx.state(key)` to read; `uow.touch(ids)` refreshes views. `ctx.spawn`,
+  `ctx.despawn`; `World.exists`, `World.add_entity`, `World.occupants`.
+- **New kit:** shop (`axis_mundial.kits.shop`): `[shops.*]`, `buy` / `sell`
+  affordances, stock as location state with restocks, `view.systems.shop`.
+- **New client:** `Client.groups`, `Client.trade`, `groupSay`, `offer`;
+  `FeedLine.group`; components `Groups` and `Trade`; protocol types
+  `GroupsView`, `TradeView`, `ShopView`.
+- **Changed:** `Spawn` gives a new entity its resource pools (as character
+  creation always did); `entity.despawned` carries `kind` and `name`.
+- **Breaking (names):** core now owns the action names `group_*` and
+  `trade*`, the verbs `g` / `gsay`, the definition kinds `group_types`,
+  `npcs`, `ledgers` and `triggers`, the component keys `mind` and `marks`,
+  and the world-state keys `groups`, `trades`, `ledgers` and `places`. A game
+  using any of these must rename its own.
+- **Behaviour:** where another player is present, views now offer "Trade with
+  ..." (group `people`); set `[settings.trade] enabled = false` to hide it.
+  "Form a ..." appears only for group types the data declares.
+
+Migrating from 0.4: nothing to do unless one of the names above clashes.
+
 ## 0.4.0
 
 **Client runtime.** The npm package now runs a game's client: connection,

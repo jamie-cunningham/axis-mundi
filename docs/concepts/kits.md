@@ -162,3 +162,32 @@ An unknown mixture burns for `fail_steps` turns and always fails. A batch
 left alone for `idle_seconds` is abandoned. When a batch closes,
 `heatcraft.finished` is emitted with `{"recipe", "item", "qty", "good",
 "steps"}`. A restart refunds the ingredients of an unfinished batch.
+
+## Shop (`axis_mundial.kits.shop`)
+
+NPC shops that sell and buy items for a currency item. A location names its
+shop with a tag; the shop's wares, prices and stock are data, and stock is
+state on the location, so it persists and restocks on a timer.
+
+```toml
+[settings.shop]
+tag = "shop"
+container = "bag"
+
+[locations.store]
+name = "Store"
+tags = { shop = "general" }
+
+[shops.general]
+name = "General Store"
+currency = "coin"
+sells = { potion = { price = 10, stock = 5 }, rope = { price = 2 } }
+buys = { pelt = 3 }
+restock_seconds = 600
+```
+
+Players get a `buy` button per ware ("Buy Potion (10 Coin)") and a `sell`
+button per item they hold that the shop buys; typed `buy potion` works, and
+both take an optional `qty` arg. The shop at the viewer's location is in
+`view.systems.shop`. Events: `shop.bought` and `shop.sold` (`shop`, `item`,
+`qty`, `price`). Player-to-player exchange is core's [trade](social.md#trades).

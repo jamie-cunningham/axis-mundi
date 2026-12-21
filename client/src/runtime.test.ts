@@ -141,4 +141,23 @@ describe('Client', () => {
 		expect(calls.length).toBe(n);
 		expect(client.feed.at(-1)).toMatchObject({ kind: 'error', text: 'Not yet.' });
 	});
+
+	it('group chat names the speaker and group; groups and trade read the view', async () => {
+		const groups = { groups: [{ id: 'p1', name: "Ada's Party" }], invites: [] };
+		const trade = { id: 't1', you: { id: 'u1', name: 'Ada', items: {}, ok: false }, them: { id: 'b', name: 'Bo', items: {}, ok: false } };
+		const { client, sockets } = setup({ register: () => [200, { token: 't', id: 'u1', view: view({ systems: { groups, trade } }) }] });
+		await client.register('Ada');
+		expect(client.groups.groups[0].name).toBe("Ada's Party");
+		expect(client.trade?.them.name).toBe('Bo');
+		client.receive({ type: 'message', id: 9, at: 0, kind: 'group', name: 'Bo', text: 'ready?', group: 'p1', group_name: "Ada's Party" });
+		expect(client.feed.at(-1)).toMatchObject({ kind: 'group', who: 'Bo', group: "Ada's Party" });
+		client.receive({ type: 'message', id: 10, at: 0, kind: 'group', name: '', text: 'Bo joins.' });
+		expect(client.feed.at(-1)?.who).toBeUndefined();
+		sockets[0].open();
+		client.groupSay('go');
+		expect(sockets[0].sent.at(-1)).toMatchObject({ type: 'act', action: 'group_say', args: { text: 'go', group: '' } });
+		client.adopt(view({ you: { ...view().you, journal_end: 2 } }) as any);
+		expect(client.groups).toEqual({ groups: [], invites: [] });
+		expect(client.trade).toBeNull();
+	});
 });

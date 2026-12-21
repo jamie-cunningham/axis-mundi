@@ -15,12 +15,17 @@ Public surface (semver applies to these modules):
     axis_mundial.instance   Instance, Controller, Member, OpenInstance
     axis_mundial.content    Content, load_content
     axis_mundial.core       LocationDef, ItemDef, WorldSettings, Cooldowns
+    axis_mundial.groups     GroupTypeDef, Group and the group effects
+    axis_mundial.trade      Trade (two-player swaps)
+    axis_mundial.npc        Mind, NpcDef, npc_id
+    axis_mundial.ledger     LedgerDef, Draw, Release, Shift
+    axis_mundial.triggers   TriggerDef, Marks, SetMark
     axis_mundial.store      Store, SqliteStore
     axis_mundial.app        create_app
     axis_mundial.typegen    generate (and `python -m axis_mundial.typegen`)
     axis_mundial.testing    FakeClock, make_world, run_for, Player
     axis_mundial.migrate    migrate_legacy, legacy_records
-    axis_mundial.kits.*     explore, loot, haul, flow, heatcraft
+    axis_mundial.kits.*     explore, loot, haul, flow, heatcraft, shop
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

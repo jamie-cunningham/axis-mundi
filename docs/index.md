@@ -31,10 +31,12 @@ optional **kits** it borrows.
 | Components, definitions and settings as Pydantic models, validated at boot | Client runtime (connection, store, feed, commands), layer scene renderer, default kit views |
 | Resources with clamping and offline regen; containers and item transfers | `<Sheet>` bottom panel, feed timing, idle watcher |
 | Events, scheduled jobs, world ticks, catch-up for idle time | Placeholder avatar helpers |
-| Room chat, whispers, presence | |
+| Room chat, whispers, presence; groups with roles and group chat; two-player trades | Groups and trade panels |
+| NPCs moved by controllers on the world clock; ledgers for conserved quantities | |
+| Runtime locations from templates; when / if / then triggers in data | |
 | SQLite storage behind a `Store` interface; FastAPI app factory | |
 | TypeScript generation from a game's models; a test harness | |
-| Kits: explore tables, loot tables, haul banking | |
+| Kits: explore tables, loot tables, haul banking, Flow combat, heat-band crafting, shops | |
 
 ## What is *not* in the box
 

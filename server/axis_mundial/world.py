@@ -21,6 +21,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import itertools
+import json
 import logging
 import math
 import random
@@ -39,7 +40,8 @@ from .context import Context
 from .core import CORE_SYSTEMS, Cooldowns
 from .entity import Entity, Location
 from .events import Event
-from .instance import Command, Instance
+from .instance import Command, Controller, Instance
+from .npc import Mind
 from .schema import Component
 from .store import SqliteStore, Store
 from .system import ActionSpec, Affordance, NotHere, Refuse, ResourceSpec, System
@@ -83,6 +85,9 @@ class UnitOfWork:
         self.places: set[str] = set()  # locations whose occupants changed
         self.opened: list[Instance] = []  # instances opened by this unit of work
         self.records: dict[str, dict] | None = None  # copy of open-instance records
+        self.kv: dict[str, Any] = {}  # copies of world-level state, by key
+        self.touched: set[str] = set()  # entities whose view changed without a copy
+        self.dropped: set[str] = set()  # runtime locations removed
 
     def entity(self, entity_id: str) -> Entity:
         if entity_id in self.removed:
@@ -103,12 +108,30 @@ class UnitOfWork:
         self.entities.pop(entity_id, None)
 
     def location(self, location_id: str) -> Location:
+        if location_id in self.dropped:
+            raise KeyError(location_id)
         loc = self.locations.get(location_id)
         if loc is None:
             base = self.world.locations[location_id]
             loc = Location(base.definition, dict(base.state))
             self.locations[location_id] = loc
         return loc
+
+    def has_location(self, location_id: str) -> bool:
+        if location_id in self.dropped:
+            return False
+        return location_id in self.locations or location_id in self.world.locations
+
+    def state(self, key: str) -> Any:
+        """This unit of work's copy of world-level state `key` (a JSON-able
+        dict: groups, ledgers, trades...). Saved when the unit of work commits."""
+        if key not in self.kv:
+            self.kv[key] = copy.deepcopy(self.world.kv.get(key, {}))
+        return self.kv[key]
+
+    def touch(self, *entity_ids: str) -> None:
+        """Mark entities whose view changed (their clients get a fresh view)."""
+        self.touched.update(entity_ids)
 
     def schedule(self, at: float, name: str, data: dict, actor: str | None) -> None:
         if self.jobs is None:
@@ -172,6 +195,7 @@ class World:
         self.ticks: list[tuple[float, Callable]] = []
         self.resource_specs: dict[str, ResourceSpec] = {}
         self.instance_types: dict[str, tuple[type[Instance], System]] = {}
+        self.controller_types: dict[str, type[Controller]] = {}
         self._register()
 
         cfg = self.content.settings["world"]
@@ -181,6 +205,7 @@ class World:
             lid: Location(d) for lid, d in self.content.all("locations").items()
         }
         self.jobs: list[dict] = []
+        self.kv: dict[str, Any] = {}
         self.chat: dict[str, deque[dict]] = {}
         self.online: dict[str, int] = {}
         self._cache: dict[str, Entity] = {}
@@ -192,6 +217,8 @@ class World:
         self.instances: dict[str, Instance] = {}
         self._seat: dict[str, str] = {}  # entity id -> instance id
         self._records: dict[str, dict] = {}
+        self._minds: dict[str, tuple[tuple, Controller]] = {}  # npc id -> (signature, controller)
+        self._next_think: dict[str, float] = {}
         self._load_world()
         for s in self.systems:
             s.setup()
@@ -223,6 +250,10 @@ class World:
                 if name in self.instance_types:
                     problems.append(f"instance type {name!r} is declared twice")
                 self.instance_types[name] = (cls, s)
+            for name, ctl in s.controllers.items():
+                if name in self.controller_types:
+                    problems.append(f"controller {name!r} is declared twice")
+                self.controller_types[name] = ctl
             for r in s.resources():
                 if r.name in self.resource_specs:
                     problems.append(f"resource {r.name!r} is declared twice")
@@ -232,8 +263,18 @@ class World:
 
     def _load_world(self) -> None:
         state = self.store.load_world()
+        skip = ("jobs", "instances")
+        self.kv = {
+            k: v
+            for k, v in state.items()
+            if v is not None and k not in skip and not k.startswith("location:")
+        }
+        for lid, place in self.kv.get("places", {}).items():
+            base = self.locations.get(place.get("template", ""))
+            if base is not None:
+                self.locations[lid] = Location(self.place_definition(base.definition, lid, place))
         for key, raw in state.items():
-            if key.startswith("location:"):
+            if key.startswith("location:") and raw is not None:
                 lid = key.split(":", 1)[1]
                 if lid in self.locations:
                     comps, _ = self._load_components(raw)
@@ -242,6 +283,18 @@ class World:
         self._records = dict(state.get("instances", {}))
         for rec in self.store.npcs():
             self._cache_put(self._from_record(rec))
+
+    @staticmethod
+    def place_definition(template: Any, location_id: str, place: dict) -> Any:
+        """The definition of a runtime location made from `template`."""
+        changes: dict[str, Any] = {"id": location_id}
+        if place.get("name"):
+            changes["name"] = place["name"]
+        if place.get("exits") is not None:
+            changes["exits"] = list(place["exits"])
+        if not template.art:
+            changes["art"] = template.id
+        return template.model_copy(update=changes)
 
     # ===== text ===============================================================
     def text(self, key: str, **values: Any) -> str:
@@ -289,6 +342,10 @@ class World:
         ]
         return sorted(ids, key=lambda i: self._cache[i].name.lower())
 
+    def occupants(self, location_id: str) -> list[str]:
+        """Every entity id in a location, including offline players."""
+        return sorted(self._at.get(location_id, ()))
+
     def _cache_put(self, e: Entity) -> None:
         old = self._cache.get(e.id)
         if old is not None:
@@ -309,6 +366,12 @@ class World:
 
     def _has_resource(self, e: Entity, spec: ResourceSpec) -> bool:
         return not spec.kinds or e.kind in spec.kinds
+
+    def init_resources(self, e: Entity) -> None:
+        """Give a new entity the pools its kind has, at their start fraction."""
+        for spec in self.resource_specs.values():
+            if self._has_resource(e, spec) and spec.name not in e.resources:
+                e.resources[spec.name] = self.resource_max(e, spec.name) * spec.start
 
     def create_character(self, name: str) -> Entity:
         """Register a new player character (with a login token).
@@ -342,16 +405,18 @@ class World:
         self._spawn(e, "entity.spawned")
         return self.get(e.id)
 
+    def add_entity(self, e: Entity) -> Entity:
+        """Add a prepared entity (e.g. an NPC with a fixed id) and save it."""
+        self._spawn(e, "entity.spawned")
+        return self.get(e.id)
+
     def _spawn(self, e: Entity, event: str) -> None:
         uow = UnitOfWork(self)
         e.last_tick = uow.now
         e.containers = {c: {} for c in self.settings.containers} if e.is_player else {}
         uow.add(e)
         self.apply(uow, [fx.Emit(event, {}, e.id, e.location)])
-        e = uow.entity(e.id)
-        for spec in self.resource_specs.values():
-            if self._has_resource(e, spec) and spec.name not in e.resources:
-                e.resources[spec.name] = self.resource_max(e, spec.name) * spec.start
+        self.init_resources(uow.entity(e.id))
         self.commit(uow)
 
     # ===== the pipeline ========================================================
@@ -567,12 +632,17 @@ class World:
             uow.record_instance(inst.id, inst.record())
         if uow.records is not None:
             state["instances"] = uow.records
+        state |= uow.kv
+        for lid in uow.dropped:
+            state[f"location:{lid}"] = None
         self.store.commit(records, sorted(uow.removed), state)
 
         for e in uow.entities.values():
             uow.places.add(e.location)
             self._cache_put(e)
         for i in uow.removed:
+            self._minds.pop(i, None)
+            self._next_think.pop(i, None)
             old = self._cache.get(i)
             if old is not None:
                 uow.places.add(old.location)
@@ -581,6 +651,11 @@ class World:
         for lid, loc in uow.locations.items():
             self.locations[lid] = loc
             uow.places.add(lid)
+        for lid in uow.dropped:
+            self.locations.pop(lid, None)
+            self.chat.pop(lid, None)
+            uow.places.discard(lid)
+        self.kv |= uow.kv
         if uow.jobs is not None:
             self.jobs = uow.jobs
         if uow.records is not None:
@@ -612,7 +687,8 @@ class World:
         if quiet:
             commit = Commit(set(), set(), messages)
         else:
-            commit = Commit(set(uow.entities) | uow.removed, uow.places - {""}, messages)
+            changed = set(uow.entities) | uow.removed | uow.touched
+            commit = Commit(changed, uow.places - {""}, messages)
         for fn in self._listeners:
             fn(commit)
         return commit
@@ -654,17 +730,80 @@ class World:
         handlers = [
             fn for sec, fn in self.ticks if uow.now - self._last_tick.get(fn, -math.inf) >= sec
         ]
-        if not due and not handlers:
+        if due or handlers:
+            if due:
+                uow.jobs = [j for j in self.jobs if j["at"] > uow.now]
+            for j in sorted(due, key=lambda j: j["at"]):
+                self.apply(uow, [fx.Emit(j["name"], j["data"], j.get("actor"), None)])
+            for fn in handlers:
+                self._last_tick[fn] = uow.now
+                self.apply(uow, fn(Context(self, uow)))
+            self.commit(uow)
+            self._close_finished()
+        self._think_npcs()
+        self._sweep_places()
+
+    # ===== NPCs and runtime locations ==============================================
+    def controller(self, e: Entity) -> Controller | None:
+        """The controller named by an NPC's `Mind` (one object per NPC, rebuilt
+        when its `Mind` changes), or None. Pass it to `open_instance` to let
+        the same brain fight."""
+        mind = e.get(Mind)
+        if mind is None or mind.controller not in self.controller_types:
+            return None
+        sig = (mind.controller, json.dumps(mind.args, sort_keys=True))
+        have = self._minds.get(e.id)
+        if have is None or have[0] != sig:
+            have = (sig, self.controller_types[mind.controller](**mind.args))
+            self._minds[e.id] = have
+        return have[1]
+
+    def _think_npcs(self) -> None:
+        """Ask each due NPC's controller for an action and submit it."""
+        now = self.clock()
+        for e in list(self._cache.values()):
+            mind = e.components.get(Mind.key)
+            if e.is_player or not isinstance(mind, Mind) or mind.every <= 0:
+                continue
+            due = self._next_think.get(e.id)
+            if due is None:  # spread first thoughts over one period
+                self._next_think[e.id] = now + self.rng.random() * mind.every
+                continue
+            if due > now:
+                continue
+            self._next_think[e.id] = now + mind.every
+            ctl = self.controller(e)
+            if ctl is None or self.instance_of(e.id) is not None:
+                continue
+            try:
+                pick = ctl.think(Context(self, None, e), e)
+            except Exception:
+                log.exception("controller of %s failed", e.id)
+                continue
+            if pick is None:
+                continue
+            action, target, args = (pick, None, {}) if isinstance(pick, str) else pick
+            res = self.submit(e.id, action, target, args or None, limit=False)
+            if not res.ok:
+                log.debug("npc %s: %s refused: %s", e.id, action, res.error)
+
+    def _sweep_places(self) -> None:
+        """Remove ephemeral runtime locations with no player online in them."""
+        now = self.clock()
+        grace = self.settings.place_grace
+        empty = [
+            lid
+            for lid, p in self.kv.get("places", {}).items()
+            if p.get("ephemeral")
+            and now - p.get("created", 0.0) >= grace
+            and lid in self.locations
+            and not any(i in self.online for i in self._at.get(lid, ()))
+        ]
+        if not empty:
             return
-        if due:
-            uow.jobs = [j for j in self.jobs if j["at"] > uow.now]
-        for j in sorted(due, key=lambda j: j["at"]):
-            self.apply(uow, [fx.Emit(j["name"], j["data"], j.get("actor"), None)])
-        for fn in handlers:
-            self._last_tick[fn] = uow.now
-            self.apply(uow, fn(Context(self, uow)))
+        uow = UnitOfWork(self)
+        self.apply(uow, [fx.CloseLocation(lid) for lid in empty])
         self.commit(uow)
-        self._close_finished()
 
     # ===== instances ================================================================
     def instance_of(self, entity_id: str) -> Instance | None:
@@ -804,7 +943,7 @@ class World:
         uow = UnitOfWork(self)
         for rec in self._records.values():
             reg = self.instance_types.get(rec.get("type", ""))
-            members = [m for m in rec.get("members", {}) if self._exists(m)]
+            members = [m for m in rec.get("members", {}) if self.exists(m)]
             if reg is not None:
                 self.apply(uow, reg[0].recover(Context(self, uow), rec))
             data = {"instance": rec.get("id"), "type": rec.get("type"), "outcome": "abandoned"}
@@ -812,7 +951,8 @@ class World:
             uow.record_instance(rec.get("id", ""), None)
         self.commit(uow)
 
-    def _exists(self, entity_id: str) -> bool:
+    def exists(self, entity_id: str) -> bool:
+        """Whether an entity with this id exists (committed)."""
         try:
             self.get(entity_id)
         except KeyError:

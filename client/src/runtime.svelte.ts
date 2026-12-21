@@ -17,9 +17,11 @@ import type {
 	ContentView,
 	InstanceEvent,
 	InstanceMessage,
+	GroupsView,
 	InstanceView,
 	PresentEntity,
 	Registered,
+	TradeView,
 	View
 } from './protocol.ts';
 
@@ -32,8 +34,9 @@ export interface FeedLine {
 	id: number;
 	kind: string;
 	text: string;
-	who?: string; // speaker, for chat and whispers
+	who?: string; // speaker, for chat, whispers and group chat
 	to?: string; // listener, for whispers
+	group?: string; // group name, for group chat
 	at: number; // ms since the epoch (client clock), for fading
 }
 
@@ -142,6 +145,14 @@ export class Client<S extends Systems = Systems> {
 	get instance(): InstanceView | null {
 		return this.view?.instance ?? null;
 	}
+	/** Your groups and pending invites (core "groups" system). */
+	get groups(): GroupsView {
+		return (this.view?.systems.groups as GroupsView | undefined) ?? { groups: [], invites: [] };
+	}
+	/** The trade you are in, if any (core "trade" system). */
+	get trade(): TradeView | null {
+		return (this.view?.systems.trade as TradeView | undefined) ?? null;
+	}
 	/** A system's part of the view. */
 	system<K extends keyof S & string>(name: K): S[K] | undefined {
 		return this.view?.systems[name] as S[K] | undefined;
@@ -170,8 +181,8 @@ export class Client<S extends Systems = Systems> {
 	}
 
 	// ----- feed --------------------------------------------------------------------
-	push(kind: string, text: string, who?: string, to?: string) {
-		this.feed.push({ id: ++feedSeq, kind, text, who, to, at: Date.now() });
+	push(kind: string, text: string, who?: string, to?: string, group?: string) {
+		this.feed.push({ id: ++feedSeq, kind, text, who, to, group, at: Date.now() });
 		if (this.feed.length > this.opts.feedLimit) this.feed.splice(0, this.feed.length - this.opts.feedLimit);
 		if (kind === 'error') this.fire('error', text);
 	}
@@ -180,7 +191,8 @@ export class Client<S extends Systems = Systems> {
 			if (this.seenChat.has(m.id)) return;
 			this.seenChat.add(m.id);
 		}
-		this.push(m.kind || 'chat', m.text, m.kind === 'chat' || m.kind === 'whisper' ? m.name : undefined, m.to);
+		const named = m.kind === 'chat' || m.kind === 'whisper' || m.kind === 'group';
+		this.push(m.kind || 'chat', m.text, named ? m.name || undefined : undefined, m.to, m.group_name);
 	}
 
 	// ----- REST ------------------------------------------------------------------
@@ -262,6 +274,14 @@ export class Client<S extends Systems = Systems> {
 	}
 	whisper(to: string, text: string) {
 		return this.send('whisper', null, { to, text });
+	}
+	/** Talk to a group (default: your first group with chat). */
+	groupSay(text: string, group = '') {
+		return this.send('group_say', null, { text, group });
+	}
+	/** Set what you give in your current trade. */
+	offer(items: Record<string, number>) {
+		return this.act('trade_offer', null, { items });
 	}
 
 	/** Re-read the view (idle progress accrues on the server). */

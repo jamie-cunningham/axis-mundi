@@ -210,11 +210,11 @@ def test_component_migration_and_unknown_components(clock, tmp_path):
     # A build without Vitals but with a v2 "level" component migrates the save...
     w2 = make_world([s for s in systems() if s.name != "brawls"], DATA, clock=clock, store=store)
     assert w2.get(ada.id).get(Level) is not None
-    kits = [s for s in systems() if s.name in ("explore", "loot", "haul")]
+    kits = [s for s in systems() if s.name in ("explore", "loot", "haul", "shop", "town")]
     w3 = make_world([*kits, Ranks()], DATA, clock=clock, store=store)
     assert w3.get(ada.id).get(LevelV2).rank == 1
     # ...and a build without the component keeps its data untouched.
-    kits = [s for s in systems() if s.name in ("explore", "loot", "haul")]
+    kits = [s for s in systems() if s.name in ("explore", "loot", "haul", "shop", "town")]
     w4 = make_world(kits, DATA, clock=clock, store=store)
     e = w4.get(ada.id)
     assert "level" in e.unknown

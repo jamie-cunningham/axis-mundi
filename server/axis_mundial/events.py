@@ -5,7 +5,8 @@ Core emits these (games add their own with the `Emit` effect):
 | name | actor | data |
 |---|---|---|
 | `entity.created` | new player | `{}` |
-| `entity.spawned` / `entity.despawned` | the entity | `{}` |
+| `entity.spawned` | the entity | `{}` |
+| `entity.despawned` | the entity (gone) | `{"kind", "name"}` |
 | `entity.connected` / `entity.disconnected` | player | `{}` (first / last connection) |
 | `entity.moved` | entity | `{"from", "to"}` |
 | `action.started` | actor | `{"action", "target"}` (before the resolver runs) |
@@ -14,8 +15,17 @@ Core emits these (games add their own with the `Emit` effect):
 | `resource.changed` | entity | `{"resource", "change"}` |
 | `items.changed` | entity | `{"container", "item", "qty"}` |
 | `location.changed` | None | `{"component"}` |
+| `location.created` / `location.removed` | None | `{"template"}` (event `location` = the id) |
 | `instance.opened` | each member | `{"instance", "type", "sides"}` |
 | `instance.closed` | each member | `{"instance", "type", "outcome"}` |
+| `group.created` | founder | `{"group", "type"}` |
+| `group.joined` / `group.role` | member | `{"group", "type", "role"}` |
+| `group.left` | member | `{"group", "type", "reason"}` (left, kicked, disbanded) |
+| `group.disbanded` / `group.changed` | None | `{"group", "type"}` (+ `component`) |
+| `trade.done` | each side | `{"trade", "with", "gave", "got"}` |
+| `ledger.drawn` / `ledger.released` | holder | `{"ledger", "holder", "amount"}` |
+| `ledger.shifted` | new holder | `{"ledger", "from", "to", "amount"}` |
+| `mark.changed` | entity | `{"mark", "value"}` |
 """
 
 from __future__ import annotations

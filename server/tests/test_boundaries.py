@@ -14,6 +14,11 @@ PUBLIC = {
     "entity",
     "content",
     "core",
+    "groups",
+    "trade",
+    "npc",
+    "ledger",
+    "triggers",
 }
 
 

@@ -7,10 +7,11 @@ Python server package (`server/axis_mundial`) and a Svelte 5 client package
 
 ## Ownership
 
-- Only the **xianxia-game** Claude project (github.com/jamie-cunningham/xianxia-game)
-  changes this repo. Every other project reads it and never pushes here.
+- The **Multiplayer RPG Engine** Claude project develops and maintains this
+  repo. The **xianxia-game** project (github.com/jamie-cunningham/xianxia-game)
+  may change it too. Every other project reads it and never pushes here.
 - Other projects ask for changes by **opening a GitHub issue** on this repo:
-  what they need, why, and the smallest API that would do. The owner project
+  what they need, why, and the smallest API that would do. An owner project
   builds it, gets it released, and replies on the issue with the version.
 - Never edit an installed copy of the engine inside a game repo.
 

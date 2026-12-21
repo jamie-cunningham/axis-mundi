@@ -33,10 +33,58 @@ python -m axis_mundial.typegen mygame.world:SYSTEMS -o client/src/lib/game-types
 
 Then narrow the view: `View<{ training: TrainingView }>`.
 
+## The runtime
+
+`Client` (from `axis-mundial/runtime`) is one reactive object per session.
+It owns the connection and mirrors the server:
+
+```ts
+import { Client } from 'axis-mundial/runtime';
+
+const client = new Client<MySystems>({ tokenKey: 'mygame.token' });
+await client.boot();           // content, then the saved character (if any) and the socket
+client.view;                   // the latest view; client.instance, client.affordances
+client.feed;                   // chat, your journal lines, errors
+await client.run('go gate');   // typed text
+await client.press(affordance) // a button or hotspot
+```
+
+- **Connection.** REST for register, view and actions that wait for an
+  answer (`act`); the WebSocket for pushes and fast presses (`send`).
+  Reconnects with backoff and picks the view up again; a 401 logs out.
+- **Store.** `view`, `content`, `instance`, `affordances`, `present`,
+  `system(name)`. Instance messages update `view.instance` live, add to
+  `events` (numbered, capped) and leave the closing message in `closed` for
+  a results screen until `dismiss()`.
+- **Feed.** Chat (each line once, history included), new journal lines
+  (`kind: "journal"`), refusals and failed results (`kind: "error"`), and
+  anything the game `push`es.
+- **Commands.** `run(text)` presses the affordance the text names (its label,
+  or a verb plus a target: `explore`, `east gate`, `go gate`,
+  `use blood qi pill`); anything else goes to the server's parser (verbs, then
+  room chat). The matcher is `matchCommand` in `axis-mundial/commands`.
+- **Listeners.** `on('view' | 'message' | 'instance' | 'closed' | 'error', fn)`
+  for effects such as camera shakes on hits.
+
 ## Components
 
-The npm package also ships `<SceneArt>`, `<Sheet>`, feed timing
-(`liveLines`, `opacity`), `IdleWatcher` and avatar helpers. A full client
-runtime (connection, store, default views) arrives in 0.4.0.
+All take the `client` (or plain data) and ship plain default styles that a
+game overrides with CSS, CSS variables (`--am-accent`, `--am-health`...) or
+snippets:
+
+| Component | Draws |
+|---|---|
+| `SceneLayers` | a scene's layers back to front (built-in `gradient`, `disc`, plus layer types the game registers), then the game's props |
+| `Hotspots` | tappable spots on the art; an action hotspot shows only while you have that affordance |
+| `Affordances` | buttons for a group of affordances (or a list) |
+| `Feed` | the floating, fading feed with a history toggle |
+| `Presence` | others here, floating portraits or a list |
+| `CommandBar` | a text input that runs commands (`intercept` for a game's own) |
+| `InstanceHost` | the view registered for the current instance kind |
+| `kits/FlowFight`, `kits/Heatcraft` | default views for the two kits |
+| `Sheet` | a bottom sheet for panels |
+
+A game replaces any of them, or registers its own instance views:
+`<InstanceHost {client} views={{ breath: BreathView, flow: MyStaging }} />`.
 
 See the [client reference](../reference/client.md).

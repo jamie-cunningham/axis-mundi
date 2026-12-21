@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { ridgePath, sceneLibrary } from './scene.ts';
+import { render } from 'svelte/server';
+import { sceneLibrary } from './scene.ts';
+import SceneLayers from './components/SceneLayers.svelte';
+import Stripe from './components/Stripe.test.svelte';
 
-const scene = { sky: ['#000', '#111'], ridges: [], props: [], hotspots: [] };
+const scene = {
+	layers: [
+		{ type: 'gradient', from: '#000', to: '#111' },
+		{ type: 'disc', x: 30, y: 20, r: 4, color: '#fff' },
+		{ type: 'stripe', y: 50 },
+		{ type: 'unknown' }
+	],
+	props: [],
+	hotspots: []
+};
 
 describe('sceneLibrary', () => {
 	it('skips comment keys', () => {
@@ -12,10 +24,11 @@ describe('sceneLibrary', () => {
 	});
 });
 
-describe('ridgePath', () => {
-	it('is deterministic and closed', () => {
-		const r = { color: '#333', base: 40, amp: 6, seed: 3 };
-		expect(ridgePath(r)).toBe(ridgePath(r));
-		expect(ridgePath(r).endsWith('Z')).toBe(true);
+describe('SceneLayers', () => {
+	it('draws built-in and registered layers, and skips unknown ones', () => {
+		const { body } = render(SceneLayers, { props: { scene, id: 'sq', layers: { stripe: Stripe } } });
+		expect(body).toContain('linearGradient');
+		expect(body).toContain('<circle');
+		expect(body).toContain('class="stripe"');
 	});
 });

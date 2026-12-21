@@ -48,4 +48,4 @@ the same rule system, it becomes a kit.
 
 - [xianxia-game](https://github.com/jamie-cunningham/xianxia-game): a
   cultivation game with idle meditation, realms and breakthroughs. The engine
-  was extracted from it, and its project owns the engine.
+  was extracted from it, and its project may change the engine.

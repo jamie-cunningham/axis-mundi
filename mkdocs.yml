@@ -94,6 +94,11 @@ nav:
           - axis_mundial.instance: reference/python/instance.md
           - axis_mundial.content: reference/python/content.md
           - axis_mundial.core: reference/python/core.md
+          - axis_mundial.groups: reference/python/groups.md
+          - axis_mundial.trade: reference/python/trade.md
+          - axis_mundial.npc: reference/python/npc.md
+          - axis_mundial.ledger: reference/python/ledger.md
+          - axis_mundial.triggers: reference/python/triggers.md
           - axis_mundial.store: reference/python/store.md
           - axis_mundial.app: reference/python/app.md
           - axis_mundial.typegen: reference/python/typegen.md

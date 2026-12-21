@@ -63,6 +63,9 @@ await client.press(affordance) // a button or hotspot
   or a verb plus a target: `explore`, `east gate`, `go gate`,
   `use blood qi pill`); anything else goes to the server's parser (verbs, then
   room chat). The matcher is `matchCommand` in `axis-mundial/commands`.
+- **Social.** `groups` and `trade` read the core systems' parts of the view;
+  `groupSay(text)` talks to your group and `offer(items)` sets your side of a
+  trade. Shops need no component: `<Affordances {client} group="shop" />`.
 - **Listeners.** `on('view' | 'message' | 'instance' | 'closed' | 'error', fn)`
   for effects such as camera shakes on hits.
 
@@ -80,6 +83,8 @@ snippets:
 | `Feed` | the floating, fading feed with a history toggle |
 | `Presence` | others here, floating portraits or a list |
 | `CommandBar` | a text input that runs commands (`intercept` for a game's own) |
+| `Groups` | your groups, members and invites, with the server's form, join, decline and leave buttons |
+| `Trade` | the trade you are in: both offers, a picker for yours, Confirm and Cancel |
 | `InstanceHost` | the view registered for the current instance kind |
 | `kits/FlowFight`, `kits/Heatcraft` | default views for the two kits |
 | `Sheet` | a bottom sheet for panels |

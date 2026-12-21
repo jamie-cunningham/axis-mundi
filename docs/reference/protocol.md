@@ -66,6 +66,14 @@ holds only the world actions it allows (chat), and `instance` is:
 }
 ```
 
+Core systems add their parts under `systems`:
+
+| key | when | shape |
+|---|---|---|
+| `groups` | always | `{"groups": [{id, type, label, name, role, roles, can: {invite, kick, promote}, chat, members: [{id, name, role, online}]}], "invites": [{group, name, type, label, by}]}` |
+| `trade` | while trading | `{"id", "you": {id, name, items, ok}, "them": {...}}` |
+| `shop` | at a shop (shop kit) | `{"id", "name", "currency", "sells": {item: {price, stock}}, "buys": {item: price}}` |
+
 Send an instance affordance like any other (`act` with its `action`, `target`
 and `args`).
 
@@ -84,7 +92,7 @@ and `args`).
 | type | fields | |
 |---|---|---|
 | `view` | `view` | on connect, and after anything that changed it |
-| `message` | `id`, `at`, `kind`, `name`?, `text`, `location`?, `to`? | `kind`: `chat`, `whisper`, `ambient`, `notice` |
+| `message` | `id`, `at`, `kind`, `name`?, `text`, `location`?, `to`?, `group`?, `group_name`? | `kind`: `chat`, `whisper`, `ambient`, `notice`, `group` |
 | `instance` | `id`, `at`, `kind`, `events`, `view`, `affordances`, `outcome`, `closed` | after every change inside the viewer's instance; the last has `closed: true` |
 | `result` | `id`, `ok`, `error`?, `reply` | the answer to an `act` or `text` |
 | `pong` | | |

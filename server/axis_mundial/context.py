@@ -11,6 +11,8 @@ import random
 from typing import TYPE_CHECKING, Any
 
 from . import effects as fx
+from . import groups as grp
+from . import ledger as led
 from .entity import Entity, Location
 from .instance import Controller, Instance, OpenInstance
 from .schema import Component
@@ -94,6 +96,28 @@ class Context:
         """Render a text template (or return a plain sentence unchanged)."""
         return self.world.text(key, **values)
 
+    def state(self, key: str) -> Any:
+        """World-level state `key` as this unit of work sees it (read it; change
+        it only from an effect, through `uow.state`)."""
+        return self.uow.state(key) if self.uow else self.world.kv.get(key, {})
+
+    def groups(self, e: Entity | str, type: str | None = None) -> list[grp.Group]:
+        """The groups an entity belongs to (optionally of one type)."""
+        return grp.groups_of(self.state("groups"), _id(e), type)
+
+    def group(self, group_id: str) -> grp.Group | None:
+        """A group by id, or None."""
+        raw = self.state("groups").get(group_id)
+        return grp.Group.load(raw) if raw is not None else None
+
+    def held(self, ledger: str, holder: Entity | str) -> float:
+        """How much of a ledger a holder has."""
+        return led.holdings(self.state("ledgers"), ledger).get(_id(holder), 0.0)
+
+    def free(self, ledger: str) -> float:
+        """What is left in a ledger's pool."""
+        return led.free(self.world, self.state("ledgers"), ledger)
+
     def reply(self, **data: Any) -> None:
         """Extra data returned to the client that submitted the action."""
         if self.uow:
@@ -153,6 +177,82 @@ class Context:
 
     def set_state(self, location_id: str, component: Component) -> fx.SetState:
         return fx.SetState(location_id, component)
+
+    def spawn(
+        self,
+        kind: str,
+        name: str,
+        location: str,
+        components: list[Component] | tuple[Component, ...] = (),
+    ) -> fx.Spawn:
+        """A new NPC. The effect's `entity.id` is known before it applies."""
+        e = Entity.new(kind, name, location=location)
+        e.components = {type(c).key: c for c in components}
+        return fx.Spawn(e)
+
+    def despawn(self, e: Entity | str) -> fx.Despawn:
+        return fx.Despawn(_id(e))
+
+    def open_location(
+        self,
+        template: str,
+        *,
+        name: str | None = None,
+        exits: list[str] | None = None,
+        ephemeral: bool = True,
+        return_to: str | None = None,
+    ) -> fx.OpenLocation:
+        """A runtime location made from `template` (see `OpenLocation`). Its
+        `id` is chosen now, so `[loc, ctx.move(actor, loc.id)]` works."""
+        lid = f"{template}~{self.rng.getrandbits(40):010x}"
+        return fx.OpenLocation(template, lid, name, exits, ephemeral, return_to)
+
+    def close_location(self, location_id: str) -> fx.CloseLocation:
+        return fx.CloseLocation(location_id)
+
+    # ----- groups and ledgers ---------------------------------------------------
+    def create_group(
+        self, type: str, founder: Entity | str | None = None, *, name: str = ""
+    ) -> grp.CreateGroup:
+        """A new group. The effect's `id` is known before it applies."""
+        gid = f"{type}-{self.rng.getrandbits(40):010x}"
+        return grp.CreateGroup(type, name, _id(founder) if founder else None, gid)
+
+    def join_group(self, group_id: str, e: Entity | str, role: str | None = None) -> grp.JoinGroup:
+        return grp.JoinGroup(group_id, _id(e), role)
+
+    def leave_group(
+        self, group_id: str, e: Entity | str, *, reason: str = "left"
+    ) -> grp.LeaveGroup:
+        return grp.LeaveGroup(group_id, _id(e), reason)
+
+    def set_role(self, group_id: str, e: Entity | str, role: str) -> grp.SetRole:
+        return grp.SetRole(group_id, _id(e), role)
+
+    def disband(self, group_id: str) -> grp.DisbandGroup:
+        return grp.DisbandGroup(group_id)
+
+    def set_group_state(self, group_id: str, component: Component) -> grp.SetGroupState:
+        return grp.SetGroupState(group_id, component)
+
+    def draw(
+        self, ledger: str, holder: Entity | str, amount: float, *, partial: bool = False
+    ) -> led.Draw:
+        return led.Draw(ledger, _id(holder), amount, partial)
+
+    def release(
+        self, ledger: str, holder: Entity | str, amount: float | None = None
+    ) -> led.Release:
+        return led.Release(ledger, _id(holder), amount)
+
+    def shift(
+        self,
+        ledger: str,
+        source: Entity | str,
+        dest: Entity | str,
+        amount: float | None = None,
+    ) -> led.Shift:
+        return led.Shift(ledger, _id(source), _id(dest), amount)
 
     def open_instance(
         self,

@@ -1,0 +1,58 @@
+# 0.5 features in the fixture world: groups, a shop, an NPC, a ledger,
+# a location template and triggers. Genre-neutral on purpose.
+
+[group_types.party]
+name = "Party"
+max_members = 3
+
+[group_types.guild]
+name = "Guild"
+roles = ["master", "officer", "member"]
+invite = ["master", "officer"]
+player_created = false
+exclusive = false
+
+[locations.store]
+name = "Store"
+desc = "Shelves and a counter."
+exits = ["square"]
+tags = { safe = true, shop = "general" }
+
+[shops.general]
+name = "General Store"
+currency = "coin"
+sells = { potion = { price = 10, stock = 2 }, herb = { price = 1 } }
+buys = { pelt = 3 }
+restock_seconds = 600
+
+[locations.cellar]
+name = "Cellar"
+desc = "Damp and dark."
+exits = ["square"]
+template = true
+
+[ledgers.spirit]
+name = "Spirit"
+total = 100
+
+[npcs.walker]
+name = "Walker"
+location = "glade"
+controller = "pace"
+every = 5
+args = { between = ["glade", "woods"] }
+respawn = 60
+
+[triggers.first_pelt]
+on = "items.changed"
+if = [{ data = { item = "pelt" } }]
+then = [{ journal = "quest.pelt" }, { counter = "pelts", add = 1 }]
+once = true
+
+[triggers.trapper]
+on = "mark.changed"
+if = [{ counter = "pelts", at_least = 1 }, { not_flag = "trapper" }]
+then = [{ flag = "trapper" }, { give = "coin", qty = 5 }]
+
+[text]
+"quest.pelt" = "{name} takes a first pelt."

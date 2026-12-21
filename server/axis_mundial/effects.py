@@ -12,10 +12,11 @@ can, so events keep flowing.
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from .entity import Entity
+from .entity import Entity, Location
 from .events import Event
 from .schema import Component
 
@@ -115,7 +116,7 @@ class Move(Effect):
     to: str
 
     def apply(self, uow: UnitOfWork) -> list[Event]:
-        if self.to not in uow.world.locations:
+        if not uow.has_location(self.to):
             raise EffectError("Unknown location {to}.", to=self.to)
         e = uow.entity(self.entity)
         before, e.location = e.location, self.to
@@ -202,6 +203,10 @@ class Spawn(Effect):
     entity: Entity
 
     def apply(self, uow: UnitOfWork) -> list[Event]:
+        if not uow.has_location(self.entity.location):
+            raise EffectError("Unknown location {to}.", to=self.entity.location)
+        self.entity.last_tick = self.entity.last_tick or uow.now
+        uow.world.init_resources(self.entity)
         uow.add(self.entity)
         return [Event("entity.spawned", self.entity.id, {}, location=self.entity.location)]
 
@@ -215,7 +220,8 @@ class Despawn(Effect):
     def apply(self, uow: UnitOfWork) -> list[Event]:
         e = uow.entity(self.entity)
         uow.remove(e.id)
-        return [Event("entity.despawned", e.id, {}, location=e.location)]
+        data = {"kind": e.kind, "name": e.name}
+        return [Event("entity.despawned", e.id, data, location=e.location)]
 
 
 @dataclass
@@ -292,3 +298,87 @@ class SetState(Effect):
         loc.state[type(self.component).key] = self.component
         key = type(self.component).key
         return [Event("location.changed", None, {"component": key}, location=self.location)]
+
+
+@dataclass
+class OpenLocation(Effect):
+    """Create a location at runtime from a template location (`template = true`
+    in its definition), for a dungeon run, a player's room or a camp.
+
+    Build it with `ctx.open_location(...)`, which picks the id up front so you
+    can move entities into it in the same list of effects.
+
+    Attributes:
+        template: the template location's id.
+        id: the new location's id.
+        name: display name (default: the template's).
+        exits: exits (default: the template's).
+        ephemeral: remove it when no player is online in it (after
+            `[settings.world] place_grace` seconds).
+        return_to: where entities go when it is removed (default: the start).
+    """
+
+    template: str
+    id: str = ""
+    name: str | None = None
+    exits: list[str] | None = None
+    ephemeral: bool = True
+    return_to: str | None = None
+
+    def apply(self, uow: UnitOfWork) -> list[Event]:
+        world = uow.world
+        base = world.locations.get(self.template)
+        if base is None or not getattr(base.definition, "template", False):
+            raise EffectError("Unknown location template {template}.", template=self.template)
+        lid = self.id or f"{self.template}~{uuid.uuid4().hex[:8]}"
+        if uow.has_location(lid):
+            raise EffectError("Location {id} already exists.", id=lid)
+        for x in [*(self.exits or ()), *([self.return_to] if self.return_to else [])]:
+            if not uow.has_location(x):
+                raise EffectError("Unknown location {to}.", to=x)
+        place = {
+            "template": self.template,
+            "name": self.name,
+            "exits": list(self.exits) if self.exits is not None else None,
+            "ephemeral": self.ephemeral,
+            "return_to": self.return_to,
+            "created": uow.now,
+        }
+        uow.state("places")[lid] = place
+        uow.dropped.discard(lid)
+        uow.locations[lid] = Location(world.place_definition(base.definition, lid, place))
+        uow.places.add(lid)
+        return [Event("location.created", None, {"template": self.template}, location=lid)]
+
+
+@dataclass
+class CloseLocation(Effect):
+    """Remove a runtime location. Players in it (online or not) move to its
+    `return_to` location; NPCs in it are despawned."""
+
+    location: str
+
+    def apply(self, uow: UnitOfWork) -> list[Event]:
+        world = uow.world
+        places = uow.state("places")
+        place = places.get(self.location)
+        if place is None or self.location in uow.dropped:
+            raise EffectError("{location} is not a runtime location.", location=self.location)
+        to = place.get("return_to") or world.settings.start
+        ids = set(world.occupants(self.location))
+        ids |= {i for i, e in uow.entities.items() if e.location == self.location}
+        events: list[Event] = []
+        for i in sorted(ids - uow.removed):
+            e = uow.entity(i)
+            if e.location != self.location:
+                continue
+            if e.is_player:
+                events += Move(i, to).apply(uow)
+            else:
+                events += Despawn(i).apply(uow)
+        del places[self.location]
+        uow.locations.pop(self.location, None)
+        uow.dropped.add(self.location)
+        data = {"template": place.get("template")}
+        events.append(Event("location.removed", None, data, location=self.location))
+        return events

@@ -30,16 +30,17 @@ new Client<S>(options?: {
 | `you`, `scene`, `present`, `affordances`, `instance` | parts of the view; `affordances` puts the instance's commands first |
 | `events: NumberedEvent[]` | the current instance's events, each with a `seq` |
 | `closed: InstanceMessage \| null` | the last instance's closing message, until `dismiss()` |
-| `feed: FeedLine[]` | `{id, kind, text, who?, to?, at}`; kinds: chat kinds, `journal`, `error`, your own |
+| `feed: FeedLine[]` | `{id, kind, text, who?, to?, group?, at}`; kinds: chat kinds (incl. `group`), `journal`, `error`, your own |
+| `groups: GroupsView`, `trade: TradeView \| null` | the core groups and trade parts of the view |
 | `boot()`, `register(name)`, `logout()` | session |
 | `act(action, target?, args?)` | REST; adopts the returned view; refusals go to the feed |
 | `send(action, target?, args?)` | over the socket without waiting (REST while disconnected) |
 | `press(affordance, {fast?})` | a disabled one shows its reason instead |
 | `run(text)` | an affordance the text names, else the server's parser |
-| `say(text)`, `whisper(to, text)`, `refresh()` | |
+| `say(text)`, `whisper(to, text)`, `groupSay(text, group?)`, `offer(items)`, `refresh()` | chat, group chat, set your trade offer |
 | `system(name)`, `find(action, target?)`, `itemName(id)`, `actionLabel(id)` | lookups |
 | `on(type, fn)` | `view`, `message`, `instance`, `closed`, `error`; returns an unsubscribe |
-| `push(kind, text, who?, to?)` | add a feed line |
+| `push(kind, text, who?, to?, group?)` | add a feed line |
 | `receive(msg)`, `adopt(view, backfill?)` | feed server messages in yourself (tests, other transports) |
 
 ## `axis-mundial/commands`
@@ -59,6 +60,8 @@ function splitName(rest: string, names: string[]): { name: string; text: string 
 | `axis-mundial/Feed.svelte` | `lines: FeedLine[]`, `timing?`, `compact?`, `compactLines?`, `line?: Snippet<[FeedLine]>`, `toggle?: Snippet<[expanded, unseen]>` |
 | `axis-mundial/Presence.svelte` | `people: PresentEntity[]`, `mode?: 'float' \| 'list'`, `max?`, `onpick?`, `badge?: Snippet<[PresentEntity]>`, `subtitle?`, `empty?` |
 | `axis-mundial/CommandBar.svelte` | `client`, `value` (bindable), `placeholder?`, `id?`, `intercept?: (text) => boolean \| Promise<boolean>` |
+| `axis-mundial/Groups.svelte` | `client`, `member?: Snippet<[GroupMember, GroupInfo]>`, `empty?`; your groups, members, invites and the server's form / join / decline / leave buttons |
+| `axis-mundial/Trade.svelte` | `client`, `container?` (default `bag`), `filter?: (item) => boolean`, `title?: Snippet<[name]>`; renders nothing outside a trade |
 | `axis-mundial/InstanceHost.svelte` | `client`, `views?: Record<kind, Component<{client}>>`, `fallback?: Snippet` |
 | `axis-mundial/kits/FlowFight.svelte` | `client`, `onclose?` |
 | `axis-mundial/kits/Heatcraft.svelte` | `client`, `ingredients?: (item) => boolean`, `title?: Snippet`, `gauge?: Snippet<[HeatcraftView]>` |
@@ -79,7 +82,10 @@ for when each is sent. A game's own shapes come from
 | `You`, `ResourceView`, `Bag` | the viewer's own entity |
 | `Scene`, `Exit`, `PresentEntity` | the location and who is there |
 | `Affordance` | one thing the viewer can do |
-| `ChatMessage` | chat, whisper, ambient and notice lines |
+| `ChatMessage` | chat, whisper, ambient, notice and group lines |
+| `GroupsView`, `GroupInfo`, `GroupMember`, `GroupInvite` | `view.systems.groups` |
+| `TradeView`, `TradeSide` | `view.systems.trade` |
+| `ShopView` | `view.systems.shop` (shop kit) |
 | `InstanceView<V>`, `InstanceMessage<V, E>`, `InstanceEvent` | the viewer's instance and its updates |
 | `ContentView<S>`, `Health`, `Registered<S>`, `ActResult<S>` | REST responses |
 | `ClientMessage`, `ServerMessage<S>` | WebSocket messages |

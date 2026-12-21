@@ -27,6 +27,7 @@ naming a definition that doesn't exist. See [Content as data](../concepts/conten
 | `tick_seconds` | `1.0` | how often the app runs `World.tick` |
 | `chat_history` | `40` | chat lines kept per location |
 | `default_text_action` | `"say"` | what typed text that isn't a command does |
+| `place_grace` | `30.0` | seconds before an empty ephemeral runtime location can be removed |
 
 ### `[settings.social]`
 
@@ -43,6 +44,7 @@ naming a definition that doesn't exist. See [Content as data](../concepts/conten
 | `exits` | `[]` | location ids you can `go` to |
 | `tags` | `{}` | the game's own properties; core gives them no meaning |
 | `art` | `""` | client art key (default: the id) |
+| `template` | `false` | a pattern for `ctx.open_location`; nobody stands in it |
 
 ### `[items.<id>]`
 
@@ -53,6 +55,71 @@ naming a definition that doesn't exist. See [Content as data](../concepts/conten
 | `tags` | `{}` | the game's own properties |
 
 A game may redeclare `items` with a subclass of `ItemDef` to add typed fields.
+
+### `[group_types.<id>]`
+
+| Field | Default | |
+|---|---|---|
+| `name` | required | display name of the type ("Party") |
+| `roles` | `["leader", "member"]` | roles, highest first |
+| `join_role` | last role | role a new member gets |
+| `max_members` | `0` | 0 = no limit |
+| `exclusive` | `true` | an entity is in at most one group of this type |
+| `player_created` | `true` | players can form one with `group_create` |
+| `invite`, `kick`, `promote` | first role | roles that may invite, remove, change roles |
+| `chat` | `true` | members can talk with `group_say` |
+| `keep_empty` | `false` | keep the group when its last member leaves |
+
+### `[settings.groups]`
+
+| Field | Default | |
+|---|---|---|
+| `invite_seconds` | `300.0` | how long an invite lasts |
+| `name_max` | `30` | longest group name |
+
+### `[settings.trade]`
+
+| Field | Default | |
+|---|---|---|
+| `container` | `"bag"` | where offers come from and go to |
+| `enabled` | `true` | offer the trade actions at all |
+
+### `[npcs.<id>]`
+
+| Field | Default | |
+|---|---|---|
+| `name` | required | display name |
+| `kind` | `"npc"` | entity kind |
+| `location` | required | where it starts |
+| `controller` | `""` | a controller some system registers ("" = never acts) |
+| `every` | `5.0` | seconds between thoughts |
+| `args` | `{}` | keyword arguments for the controller |
+| `respawn` | none | seconds after a despawn before it returns (none = never) |
+
+The NPC's entity id is `npc-<id>`.
+
+### `[ledgers.<id>]`
+
+| Field | Default | |
+|---|---|---|
+| `name` | `""` | display name (used in refusals) |
+| `total` | required | the conserved amount |
+
+### `[triggers.<id>]`
+
+| Field | Default | |
+|---|---|---|
+| `on` | required | event name |
+| `if` | `[]` | condition tables; all must hold |
+| `then` | required | action tables, applied in order |
+| `once` | `false` | fire at most once per actor |
+
+Conditions: `data`, `location`, `tags`, `kind`, `has`, `flag`, `not_flag`,
+`counter` or `resource` with `at_least` / `below`, `chance`. Actions (one verb
+each): `give` (+ `qty`, `container`), `take` (+ `qty`), `journal`, `notice`,
+`emit` (+ `data`), `flag`, `unflag`, `counter` (+ `add` or `set`), `move`,
+`resource` (+ `delta`), `schedule` (+ `delay`, `data`). See
+[`axis_mundial.triggers`](python/triggers.md).
 
 ## Kits
 
@@ -152,6 +219,23 @@ breaks casts), `seconds = 1.5`.
 | `output` | `"bag"` | container the result goes to (and refunds) |
 | `label` | `"Craft"` | button label |
 | `idle_seconds` | `900` | a batch left alone this long is abandoned |
+
+### `[settings.shop]` (shop)
+
+| Field | Default | |
+|---|---|---|
+| `tag` | `"shop"` | location tag naming the shop there |
+| `container` | `"bag"` | where bought items go and currency comes from |
+
+### `[shops.<id>]` (shop)
+
+| Field | Default | |
+|---|---|---|
+| `name` | required | display name |
+| `currency` | required | an item id |
+| `sells` | `{}` | item -> `{price, stock?}` (no stock = unlimited) |
+| `buys` | `{}` | item -> price paid |
+| `restock_seconds` | `0.0` | stock returns to full this often (0 = never) |
 
 ### `[recipes.<id>]` (heatcraft)
 

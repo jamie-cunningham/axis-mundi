@@ -8,6 +8,7 @@ A game is a list of `System` objects. Each system declares what it adds:
     texts         default player-facing text templates, by key
     resources()   the resource pools it owns (hp, qi, mana...)
     instances     instance types it registers: {"fight": Fight}
+    controllers   NPC controllers it registers: {"wander": Wander}
 
 and decorates methods to take part in the world:
 
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
     from .content import Content
     from .context import Context
     from .entity import Entity
-    from .instance import Instance
+    from .instance import Controller, Instance
     from .world import World
 
 
@@ -258,6 +259,7 @@ class System:
     texts: ClassVar[dict[str, str]] = {}
     view_model: ClassVar[type[BaseModel] | None] = None  # types view() for typegen
     instances: ClassVar[dict[str, type[Instance]]] = {}
+    controllers: ClassVar[dict[str, type[Controller]]] = {}
 
     _actions: ClassVar[list[ActionSpec]]
     _handlers: ClassVar[list[tuple[tuple[str, ...], str]]]

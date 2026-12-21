@@ -15,4 +15,5 @@ Kits in this release:
     haul      carried items banked in safe places, lost on a configurable event
     flow      real-time combat with a global cooldown, as an instance
     heatcraft the heat-band crafting minigame, as an instance
+    shop      NPC shops that buy and sell for a currency item
 """

@@ -8,7 +8,7 @@
 //   axis-mundial/avatar     placeholder portrait helpers
 //   axis-mundial/kits/flow, axis-mundial/kits/heatcraft   kit view types
 //   components: axis-mundial/<Name>.svelte (SceneLayers, Hotspots, Affordances,
-//   Feed, Presence, CommandBar, InstanceHost, Sheet) and
+//   Feed, Presence, CommandBar, Groups, Trade, InstanceHost, Sheet) and
 //   axis-mundial/kits/FlowFight.svelte, axis-mundial/kits/Heatcraft.svelte
 export * from './protocol.ts';
 export * from './scene.ts';
@@ -24,6 +24,8 @@ export { default as Affordances } from './components/Affordances.svelte';
 export { default as Feed } from './components/Feed.svelte';
 export { default as Presence } from './components/Presence.svelte';
 export { default as CommandBar } from './components/CommandBar.svelte';
+export { default as Groups } from './components/Groups.svelte';
+export { default as Trade } from './components/Trade.svelte';
 export { default as InstanceHost } from './components/InstanceHost.svelte';
 export { default as Sheet } from './components/Sheet.svelte';
 export { default as FlowFight } from './components/kits/FlowFight.svelte';

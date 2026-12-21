@@ -15,3 +15,6 @@ name = "Fang"
 name = "Potion"
 desc = "Restores 20 health."
 tags = { heal = 20 }
+
+[items.coin]
+name = "Coin"

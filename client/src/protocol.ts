@@ -108,6 +108,66 @@ export interface ChatMessage {
 	text: string;
 	location?: string;
 	to?: string; // whispers: the listener's name
+	group?: string; // group chat: the group's id
+	group_name?: string;
+}
+
+// ----- core systems' parts of the view (view.systems.<name>) -----------------
+
+export interface GroupMember {
+	id: string;
+	name: string;
+	role: string;
+	online: boolean;
+}
+
+export interface GroupInfo {
+	id: string;
+	type: string;
+	label: string; // the type's display name ("Party")
+	name: string;
+	role: string; // your role
+	roles: string[]; // highest first
+	can: { invite: boolean; kick: boolean; promote: boolean };
+	chat: boolean;
+	members: GroupMember[];
+}
+
+export interface GroupInvite {
+	group: string;
+	name: string;
+	type: string;
+	label: string;
+	by: string;
+}
+
+/** `view.systems.groups`. */
+export interface GroupsView {
+	groups: GroupInfo[];
+	invites: GroupInvite[];
+}
+
+export interface TradeSide {
+	id: string;
+	name: string;
+	items: Record<string, number>;
+	ok: boolean;
+}
+
+/** `view.systems.trade` while trading. */
+export interface TradeView {
+	id: string;
+	you: TradeSide;
+	them: TradeSide;
+}
+
+/** `view.systems.shop` where the shop kit has a shop. */
+export interface ShopView {
+	id: string;
+	name: string;
+	currency: string;
+	sells: Record<string, { price: number; stock: number | null }>;
+	buys: Record<string, number>;
 }
 
 /** `GET /api/content`: static labels. */

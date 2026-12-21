@@ -3,6 +3,7 @@
 Vitals    hp (max from Level) and stamina (regenerates); rest; use items;
           starting potion; a level component
 Brawls    the explore kit's "encounter" event: take a hit, then loot or die
+Town      a `pace` NPC controller, and the shop kit (0.5 features)
 """
 
 from pathlib import Path
@@ -11,9 +12,11 @@ import pytest
 
 from axis_mundial.context import Context
 from axis_mundial.events import Event
+from axis_mundial.instance import Controller
 from axis_mundial.kits.explore import Explore
 from axis_mundial.kits.haul import Haul
 from axis_mundial.kits.loot import Loot, LootKit
+from axis_mundial.kits.shop import Shop
 from axis_mundial.schema import Component
 from axis_mundial.system import Affordance, Refuse, Requires, ResourceSpec, System, action, on
 from axis_mundial.testing import FakeClock, Player, make_world
@@ -99,8 +102,24 @@ class Brawls(System):
         return out
 
 
+class Pace(Controller):
+    """Walks back and forth between places."""
+
+    def __init__(self, between: list[str]):
+        self.between = between
+
+    def think(self, ctx, entity):
+        here = entity.location
+        there = next((x for x in self.between if x != here), None)
+        return ("go", there, {}) if there in ctx.loc(here).exits else None
+
+
+class Town(System):
+    controllers = {"pace": Pace}
+
+
 def systems():
-    return [Explore(), LootKit(), Haul(), Vitals(), Brawls()]
+    return [Explore(), LootKit(), Haul(), Shop(), Vitals(), Brawls(), Town()]
 
 
 @pytest.fixture

@@ -78,7 +78,7 @@ def migrate_legacy(
     uow = UnitOfWork(world)
     count = 0
     for old in records:
-        if world._exists(old["id"]):
+        if world.exists(old["id"]):
             continue
         e = Entity(
             id=old["id"],
